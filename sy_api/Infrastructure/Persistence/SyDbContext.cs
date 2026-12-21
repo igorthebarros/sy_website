@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Infrastructure.Persistence
 {
@@ -11,6 +12,24 @@ namespace Infrastructure.Persistence
         public DbSet<Photoshoot> Photoshoots => Set<Photoshoot>();
         public DbSet<Photo> Photos => Set<Photo>();
         public DbSet<ChatAlbum> ChatAlbums => Set<ChatAlbum>();
+
+        protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+        {
+            // All timestamps are written in UTC. SQLite stores them as text without a kind,
+            // so mark them as UTC on read; otherwise JSON omits the "Z" and browsers treat
+            // the value as local time.
+            configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
+        }
+
+        private sealed class UtcDateTimeConverter : ValueConverter<DateTime, DateTime>
+        {
+            public UtcDateTimeConverter()
+                : base(
+                    v => v.Kind == DateTimeKind.Local ? v.ToUniversalTime() : v,
+                    v => DateTime.SpecifyKind(v, DateTimeKind.Utc))
+            {
+            }
+        }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

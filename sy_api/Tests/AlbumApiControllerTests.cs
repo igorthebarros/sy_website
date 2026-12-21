@@ -60,6 +60,23 @@ public class AlbumApiControllerTests : IDisposable
     }
 
     [Fact]
+    public async Task GetAlbums_SerializesTimestampsAsUtc()
+    {
+        var albumsResult = Assert.IsType<OkObjectResult>(await NewAlbumsController().GetAlbums(CancellationToken.None));
+        var photosResult = Assert.IsType<OkObjectResult>(
+            await NewAlbumsController().GetAlbumPhotos(_seed.Older.Id, CancellationToken.None));
+        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+
+        using var albums = JsonDocument.Parse(JsonSerializer.Serialize(albumsResult.Value, options));
+        using var photos = JsonDocument.Parse(JsonSerializer.Serialize(photosResult.Value, options));
+
+        Assert.All(albums.RootElement.EnumerateArray(),
+            a => Assert.EndsWith("Z", a.GetProperty("createdAt").GetString()));
+        Assert.All(photos.RootElement.EnumerateArray(),
+            p => Assert.EndsWith("Z", p.GetProperty("uploadedAt").GetString()));
+    }
+
+    [Fact]
     public async Task GetAlbumPhotos_ReturnsUrlsForPublicAlbum()
     {
         var result = Assert.IsType<OkObjectResult>(

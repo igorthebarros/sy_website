@@ -321,6 +321,37 @@ public class TelegramServiceTests : IDisposable
         Assert.Empty(FilesIn("default"));
     }
 
+    [Fact]
+    public async Task Webhook_ConcurrentDuplicateDeliveryRepliesSaved()
+    {
+        // While the first delivery is still downloading, a re-delivered copy of the same
+        // update finishes first and records the photo.
+        _client.OnDownload = () =>
+        {
+            _client.OnDownload = null;
+            using var competing = _db.CreateContext();
+            var album = competing.Photoshoots.SingleOrDefault(a => a.Name == AlbumNames.Default)
+                ?? new Photoshoot { Name = AlbumNames.Default, CreatedAt = DateTime.UtcNow };
+            competing.Photos.Add(new Photo
+            {
+                Photoshoot = album,
+                StorageKey = "default/competing.jpg",
+                ContentType = "image/jpeg",
+                SizeBytes = 1,
+                UploadedAt = DateTime.UtcNow,
+                TelegramFileUniqueId = "u-photo-1",
+            });
+            competing.SaveChanges();
+        };
+
+        await CreateService().Webhook(PhotoUpdate("photo-1"));
+
+        Assert.Single(PhotoRows());
+        Assert.Empty(FilesIn("default"));
+        var reply = Assert.Single(_client.SentMessages);
+        Assert.Contains("Photo saved.", reply.Text);
+    }
+
     private sealed class ThrowingSaveInterceptor : SaveChangesInterceptor
     {
         public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
@@ -333,6 +364,7 @@ public class TelegramServiceTests : IDisposable
         public List<string> Calls { get; } = new();
         public List<(string ChatId, string Text)> SentMessages { get; } = new();
         public bool FailDownloads { get; set; }
+        public Action? OnDownload { get; set; }
 
         public Task<string> GetStringAsync(string url)
         {
@@ -350,6 +382,7 @@ public class TelegramServiceTests : IDisposable
         public Task<byte[]> GetByteArrayAsync(string url)
         {
             Calls.Add(url);
+            OnDownload?.Invoke();
             var filePath = url[(url.IndexOf("test-token/", StringComparison.Ordinal) + "test-token/".Length)..];
             return Task.FromResult(Encoding.UTF8.GetBytes("bytes:" + filePath));
         }

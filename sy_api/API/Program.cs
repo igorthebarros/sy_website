@@ -40,6 +40,7 @@ if (string.IsNullOrWhiteSpace(connectionString))
     connectionString = $"Data Source={Path.Combine(AppContext.BaseDirectory, "sy.db")}";
 }
 
+SqliteDatabaseFile.EnsureDirectory(connectionString);
 builder.Services.AddDbContext<SyDbContext>(options => options.UseSqlite(connectionString));
 
 var photoStorageRoot = builder.Configuration["Telegram:PhotoStoragePath"];

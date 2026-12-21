@@ -210,9 +210,20 @@ namespace Service.Services
             }
             catch (Exception e)
             {
-                _logger.LogError(e, "Failed to record Telegram file {FileId}; removing {Key}", fileId, key);
                 _db.Entry(photo).State = EntityState.Detached;
                 await _storage.DeleteAsync(key);
+
+                // A concurrent re-delivery of the same update may have recorded this file
+                // while we were downloading; then the photo is stored and this is a success.
+                if (await _db.Photos.AnyAsync(p => p.TelegramFileUniqueId == photo.TelegramFileUniqueId))
+                {
+                    _logger.LogInformation(
+                        "Telegram file {FileUniqueId} was stored by a concurrent delivery; removed duplicate {Key}",
+                        photo.TelegramFileUniqueId, key);
+                    return true;
+                }
+
+                _logger.LogError(e, "Failed to record Telegram file {FileId}; removed {Key}", fileId, key);
                 return false;
             }
 

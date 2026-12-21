@@ -13,7 +13,7 @@ Update it every time a PR is merged so the team always knows what is tested, wha
 ### Verified by execution
 
 - Backend build: PASS (`dotnet build sy_api/sy_api.slnx`, 0 errors).
-- Backend unit tests: PASS (`dotnet test sy_api/Tests/Tests.csproj`) with 62 passed tests after Wave 3 (28 after Wave 2 + 34 new; see the Wave 3 table below).
+- Backend unit tests: PASS (`dotnet test sy_api/Tests/Tests.csproj`) with 67 passed tests after Wave 3 (28 after Wave 2 + 39 new; see the Wave 3 table below).
 - API runtime smoke (Development): PASS (`GET /swagger/v1/swagger.json` returned 200).
 - Telegram webhook smoke: PASS (`POST /api/telegram/webhook` without the secret header, or with a wrong one, returned 401).
 - Wave 3 runtime smoke (2026-12-21): PASS. On startup the API created `sy.db` and applied the `InitialAlbums` migration; `GET /api/albums` → `200 []`; `GET /api/albums/9999/photos` → `404`; `GET /api/photos/9999/content` → `404`; `GET /api/albums/abc/photos` → `404`.
@@ -123,4 +123,4 @@ Add one line per merged PR:
 
 - 2026-08-06 - PR #2 merged to `develop`; Wave 1 review fixes integrated; baseline tests re-run (backend tests, frontend build, API smoke).
 - 2026-12-21 - PR #10 (`wave-2-finish`) squash-merged to `main`: webhook secret uses constant-time compare and returns 401; `TelegramService` depends on `ITelegramClient`; 17 new Telegram tests; backend build + 28 tests + API smoke re-run.
-- 2026-12-21 - `wave-3-persistence` (not yet merged): SQLite/EF Core album schema, DB-backed active album, Telegram uploads recorded with dedup and cleanup, public album API; backend build + 62 tests + API smoke re-run.
+- 2026-12-21 - `wave-3-persistence` (not yet merged): SQLite/EF Core album schema, DB-backed active album, Telegram uploads recorded with dedup and cleanup, public album API; backend build + 67 tests + API smoke re-run; final-review fixes: concurrent duplicate reply, UTC timestamps, DB folder creation.

@@ -840,7 +840,7 @@ Configure these keys through User Secrets in local Development rather than commi
 | `Telegram:AllowedUserId` | Numeric Telegram sender ID (`message.from.id`) authorized to use the bot |
 | `Telegram:WebhookSecretToken` | Secret matching the webhook registration's `secret_token` and incoming secret header |
 | `Telegram:PhotoStoragePath` | Base directory for downloaded files; use an absolute path |
-| `ConnectionStrings:SyDatabase` | SQLite connection string for albums/photos (e.g. `Data Source=%LOCALAPPDATA%\SyPortfolio\sy.db`); empty → `{AppContext.BaseDirectory}/sy.db` |
+| `ConnectionStrings:SyDatabase` | SQLite connection string for albums/photos with an absolute path (e.g. `Data Source=C:\Users\<you>\AppData\Local\SyPortfolio\sy.db`; SQLite does not expand `%VARIABLES%`, so use the README command, which lets PowerShell expand it). The folder is created on startup. Empty → `{AppContext.BaseDirectory}/sy.db` |
 
 The API project is `sy_api/API/API.csproj`. The local HTTP launch profile uses `http://localhost:5033`. Register the webhook using the current ngrok HTTPS address followed by `/api/telegram/webhook`, with the same webhook secret configured in the API.
 
