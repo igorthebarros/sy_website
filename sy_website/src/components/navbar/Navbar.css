@@ -49,3 +49,24 @@
 .nav-links a:hover {
   color: var(--accent);
 }
+/* Phones: keep the brand and the three links on one line. */
+@media (max-width: 600px) {
+  .navbar {
+    padding: 14px 16px;
+  }
+
+  .navbar .brand {
+    font-size: 1.05rem;
+    letter-spacing: 1px;
+  }
+
+  .nav-links {
+    gap: 14px;
+    flex-wrap: nowrap;
+  }
+
+  .nav-links a {
+    font-size: 13px;
+    letter-spacing: 0.5px;
+  }
+}

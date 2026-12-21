@@ -3,8 +3,9 @@ import "./About.css";
 export default function About() {
   return (
     <section id="about" className="section about fade-in">
+      {/* TODO(content): real text and photos from the photographer (open question C3). */}
       <div className="about-title">
-        <h2 className="gold">About</h2>
+        <h2 className="gold">Sobre</h2>
       </div>
 
       <div className="about-text">

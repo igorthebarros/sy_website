@@ -13,11 +13,20 @@ Update it every time a PR is merged so the team always knows what is tested, wha
 ### Verified by execution
 
 - Backend build: PASS (`dotnet build sy_api/sy_api.slnx`, 0 errors).
-- Backend unit tests: PASS (`dotnet test sy_api/Tests/Tests.csproj`) with 74 passed tests after Wave 3 (28 after Wave 2 + 46 new; see the Wave 3 table below).
+- Backend unit tests: PASS (`dotnet test sy_api/Tests/Tests.csproj`) with **93** passed tests after Wave 4 (74 after Wave 3 + 19 new; see the Wave 4 table below).
+- Frontend unit tests: PASS (`npm test` in `sy_website`, Vitest) with **23** passed tests in 6 files.
+- Frontend type check: PASS (`npx tsc -p tsconfig.app.json --noEmit`); lint: PASS (`npm run lint`, 0 problems).
 - API runtime smoke (Development): PASS (`GET /swagger/v1/swagger.json` returned 200).
 - Telegram webhook smoke: PASS (`POST /api/telegram/webhook` without the secret header, or with a wrong one, returned 401).
 - Wave 3 runtime smoke (2026-12-21): PASS. On startup the API created `sy.db` and applied the `InitialAlbums` migration; `GET /api/albums` → `200 []`; `GET /api/albums/9999/photos` → `404`; `GET /api/photos/9999/content` → `404`; `GET /api/albums/abc/photos` → `404`.
-- Frontend production build: last verified 2026-08-21; not rerun on 2026-12-21 (no frontend changes).
+- Frontend production build: PASS (`npm run build`, 2026-12-21).
+- Wave 4 runtime smoke (2026-12-21, API + `npm run dev` with `VITE_API_URL=http://localhost:5033`, browser pane, desktop and 375 px mobile): PASS.
+  - The API applied `AddPhotoVariants` on startup.
+  - `/` shows the Hero with its scroll cue; the Albums section is hidden with an empty DB.
+  - `/albums` shows "Novos álbuns em breve."; `/albums/abc` shows "Álbum não encontrado".
+  - With a temporary seeded album, the home section, card (date in pt-BR, "3 fotos"), album page grid, zoom (loads `/content`) and WhatsApp call to action all worked on desktop and mobile. The seed was removed afterwards.
+  - Console errors seen only from the Instagram gallery: the local API returns 500 for `/instagram/posts` (Instagram token/config), not Wave 4.
+  - Note: the local `sy_website/.env` points `VITE_API_URL` to `https://localhost:32769` (Docker). Run the dev server with `VITE_API_URL=http://localhost:5033` when the API runs with `dotnet run`.
 
 > **Restore note:** if `dotnet build` fails with `NU1301` against a private feed configured globally on the machine, restore from nuget.org only: `dotnet restore sy_api/sy_api.slnx --source https://api.nuget.org/v3/index.json`, then build with `--no-restore`.
 
@@ -51,6 +60,17 @@ Unit and controller tests on in-memory SQLite (the real migrations are applied) 
 | Telegram → DB: photo row, PNG document, same-named documents don't overwrite, non-image documents rejected, duplicate delivery stored once, DB failure removes the file, photo after restart lands in the chosen album | `TelegramServiceTests` (+8 new) |
 | Public API: `default`/empty albums hidden, ordering, cover photo, no internal names in JSON, 404s, content type + cache header, missing file → 404 | `AlbumQueryServiceTests` (5), `AlbumApiControllerTests` (6) |
 
+### Automated Wave 4 coverage (added 2026-12-21)
+
+| Area | Tests |
+|---|---|
+| Photo processing: max sizes, panorama aspect, no upscale, EXIF orientation, EXIF/GPS/XMP removed and ICC kept, transparent PNG → white JPEG, garbage rejected, pixel limit | `ImageSharpPhotoProcessorTests` (8) |
+| Telegram: only display + `_thumb` stored (no original), PNG document stored as JPEG, processing failure, >20 MB document rejected without `getFile`, DB failure removes both files | `TelegramServiceTests` (+4 new, harness uses real JPEG bytes), `TelegramRequestTests` (+1) |
+| API: thumbnail endpoint (with legacy fallback and 404), cover URL is the thumbnail, `thumbnailUrl`/`width`/`height` in photo DTOs | `AlbumQueryServiceTests` (+3), `AlbumApiControllerTests` (+4) |
+| Frontend service: URL joining with trailing slash, prefixing, 404 → null, errors | `AlbumService.test.ts` (5) |
+| Frontend UI: São Paulo date (02:30Z case), singular/plural, home section (max 6, "Ver todos", hidden on error/empty), card link | `format.test.ts` (4), `AlbumsSection.test.tsx` (5) |
+| Frontend pages: album photos + back link + WhatsApp CTA + title, not found (API null and `/albums/abc` without fetching), error; unknown route → home; navbar links; footer `#contact`; hash scroll; Hero scroll cue | `AlbumPage.test.tsx` (4), `App.test.tsx` (4), `Hero.test.tsx` (1) |
+
 ### Testable now
 
 - Backend unit tests in `sy_api/Tests`.
@@ -65,7 +85,7 @@ Unit and controller tests on in-memory SQLite (the real migrations are applied) 
 
 ### Not testable yet (missing implementation)
 
-- Telegram albums UI on frontend (Wave 4).
+- Real Telegram end-to-end for Wave 4: large original sent as a file (≤ 20 MB) and a phone portrait. Check that the stored files are ≤ 2048 px and `_thumb` ≤ 600 px, with no GPS, and that the album appears on the home and zoom works on a phone.
 - Full CI/CD test gates.
 
 ## Manual Local Integration Validation — 2026-10-08
@@ -125,3 +145,4 @@ Add one line per merged PR:
 - 2026-12-21 - PR #10 (`wave-2-finish`) squash-merged to `main`: webhook secret uses constant-time compare and returns 401; `TelegramService` depends on `ITelegramClient`; 17 new Telegram tests; backend build + 28 tests + API smoke re-run.
 - 2026-12-21 - `wave-3-persistence` (not yet merged): SQLite/EF Core album schema, DB-backed active album, Telegram uploads recorded with dedup and cleanup, public album API; backend build + 67 tests + API smoke re-run; final-review fixes: concurrent duplicate reply, UTC timestamps, DB folder creation.
 - 2026-12-21 - `wave-3-persistence` PR #11 review fixes: /shoot, duplicate check and cleanup failures reply instead of returning 500; duplicates checked per album; accent-aware album names; photo removal documented; 74 tests.
+- 2026-12-21 - `wave-4-albums` (not yet merged): optimized photo variants (display/thumbnail, metadata stripped, originals discarded), thumbnail API, albums on the site (home section, `/albums`, `/albums/:id`), frontend tests; backend 93 tests, frontend 23 tests, build, lint and runtime smoke.

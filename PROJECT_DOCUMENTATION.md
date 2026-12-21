@@ -828,7 +828,16 @@ Since Wave 3 every upload is also recorded in the SQLite database (`Photoshoot`,
 - Telegram re-delivers an update when the webhook times out or fails. A file whose `file_unique_id` is already recorded **in the active album** is not downloaded again; the bot still replies with the success message. The same photo can still be added to another album after a new `/shoot`.
 - If recording the photo in the database fails, the stored file is deleted and the bot replies with the failure message. Database errors during `/shoot` are answered with `⚠️ Failed to set the album. Please try again.` instead of failing the webhook.
 
-The local test on 2026-10-08 confirmed the command reply, photo-save reply, and file presence in the configured folder. Displaying Telegram uploads on the website is Wave 4.
+Since Wave 4 **originals are never stored**. Each upload is processed (ImageSharp 3.2.1, `Infrastructure/Imaging`) into two JPEGs:
+
+- **display**: `{album}/{guid}.jpg`, longest side ≤ 2048 px, quality 85. Used for zoom.
+- **thumbnail**: `{album}/{guid}_thumb.jpg`, longest side ≤ 600 px, quality 80. Used for covers and grids.
+
+Both are auto-oriented. EXIF (including **GPS**), IPTC and XMP are removed, and the ICC colour profile is kept. Images are never upscaled, transparency is flattened onto white, and inputs over 100 megapixels are rejected. PNG and WEBP documents become JPEG.
+
+Telegram bots cannot download files over **20 MB**. Larger documents are answered with `⚠️ File too large for the bot (max 20 MB). Please export a smaller version.` without downloading. If the image cannot be processed, the bot replies with the failure message and nothing is stored.
+
+The local test on 2026-10-08 confirmed the command reply, photo-save reply, and file presence in the configured folder.
 
 ### Configuration
 
@@ -885,25 +894,42 @@ A storage configuration change alone does not require a rebuild. Omit `--no-buil
 explorer (Join-Path $env:LOCALAPPDATA "SyPortfolio\photos\test")
 ```
 
-Regular photos receive a generated GUID filename with a `.jpg` extension. The API creates the album subfolder when saving. If the expected file is missing, inspect the API log entry `Saved Telegram file {FileId} as photo {PhotoId} in album {AlbumId}`.
+Each photo produces a `{guid}.jpg` display file and a `{guid}_thumb.jpg` thumbnail. The API creates the album subfolder when saving. If the expected file is missing, inspect the API log entry `Saved Telegram file {FileId} as photo {PhotoId} in album {AlbumId}`.
 
 The [manual local integration record](markdowns/testing-checklist.md#manual-local-integration-validation--2026-10-08) separates this verified upload from the remaining integration checks.
 
-### Public Album API (Wave 3)
+### Public Album API (Waves 3 and 4)
 
 Read-only endpoints for the public portfolio. An album is **public** when it is not the `default` album and has at least one photo. The internal album name typed in `/shoot` may contain client names, so it is **never returned**; albums are identified by numeric id only (the website builds labels such as "Álbum 12" from it). Photo URLs use photo ids, never storage paths.
 
 | Route | Response |
 |---|---|
-| `GET /api/albums` | `200` — `[{ "id", "createdAt", "photoCount", "coverPhotoUrl" }]`, newest first. Cover = earliest uploaded photo. |
-| `GET /api/albums/{id}/photos` | `200` — `[{ "id", "url", "uploadedAt" }]` in upload order; `404` if the album does not exist or is not public. |
-| `GET /api/photos/{id}/content` | The image bytes with their stored `Content-Type` and `Cache-Control: public, max-age=31536000, immutable`; `404` if the photo does not exist, belongs to a non-public album, or its file is missing on disk. |
+| `GET /api/albums` | `200` — `[{ "id", "createdAt", "photoCount", "coverPhotoUrl" }]`, newest first. The cover is the earliest uploaded photo's **thumbnail**. |
+| `GET /api/albums/{id}/photos` | `200` — `[{ "id", "url", "thumbnailUrl", "width", "height", "uploadedAt" }]` in upload order. `url` is the display file and `thumbnailUrl` the thumbnail. `width`/`height` are the display size, or `null` for photos stored before Wave 4. `404` if the album does not exist or is not public. |
+| `GET /api/photos/{id}/content` | The display image with its stored `Content-Type` and `Cache-Control: public, max-age=31536000, immutable`. `404` if the photo does not exist, belongs to a non-public album, or its file is missing on disk. |
+| `GET /api/photos/{id}/thumbnail` | The thumbnail (falls back to the display file for photos stored before Wave 4), with the same visibility, `404` and cache rules as `/content`. |
 
-URLs are relative (`/api/photos/{id}/content`); the website prefixes `VITE_API_URL`. Errors are logged and returned as `ProblemDetails` without internal details. Removing a photo is currently manual: **delete its row from the `Photos` table** (for example with `sqlite3 sy.db "DELETE FROM Photos WHERE Id = 12;"`), then delete its file. Deleting only the file is not enough: the album would still count the photo, and if it was the cover the album card would show a broken image (the content endpoint returns `404` for a missing file).
+URLs are relative (`/api/photos/{id}/content`); the website prefixes `VITE_API_URL`. Errors are logged and returned as `ProblemDetails` without internal details. Removing a photo is currently manual: **delete its row from the `Photos` table** (for example with `sqlite3 sy.db "DELETE FROM Photos WHERE Id = 12;"`), then delete its files (`{guid}.jpg` and `{guid}_thumb.jpg`). Deleting only the files is not enough: the album would still count the photo, and if it was the cover the album card would show a broken image (the content endpoint returns `404` for a missing file).
+
+### Albums on the Website (Wave 4)
+
+The React site (`sy_website`) uses `react-router-dom`:
+
+| Route | Page |
+|---|---|
+| `/` | Hero (with a scroll cue), **Álbuns** section (6 most recent, "Ver todos os álbuns" when there are more), Sobre, Instagram ("Últimos trabalhos"). The Albums section is hidden when there are no public albums or the API fails. |
+| `/albums` | All albums in a grid ("Novos álbuns em breve." when empty). |
+| `/albums/:id` | Thumbnail grid. Clicking a photo opens the display version with zoom (`react-photo-view`). Ends with "Gostou deste trabalho? Fale comigo no WhatsApp". A non-numeric or unknown id shows "Álbum não encontrado". |
+| anything else | Redirects to `/`. |
+
+- Albums are labelled "Álbum {id}". Dates are shown in pt-BR, in `America/Sao_Paulo` time.
+- The navbar links are Álbuns (`/albums`), Sobre (`/#about`) and Contato (`/#contact`, the footer). The home scrolls to the hash.
+- `src/config.ts` holds `apiUrl()` (prefixes `VITE_API_URL`, tolerating a trailing slash) and the contact links.
+- Frontend tests: `npm test` (Vitest + React Testing Library + jsdom).
+- **Production hosting** must serve `index.html` for unknown paths, so deep links like `/albums/12` work (Wave 6).
 
 ### Future Enhancements
 
-- Website gallery integration for Telegram uploads (Wave 4)
 - Optional public album titles (e.g. a `/title` command)
 - Batch upload tracking and metadata handling
 - Optional publishing to Instagram

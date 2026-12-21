@@ -1,6 +1,6 @@
 # Como um site de fotógrafo converte clientes, e como aplicar no SY Photography
 
-> **Data:** 2026-12-21
+> **Data:** 2026-12-21 · **Atualizado:** 2026-12-21, com as decisões e entregas da Onda 4
 > **Contexto:** pesquisa feita antes da Onda 4 (álbuns no frontend) para decidir onde e como mostrar os álbuns enviados pelo Telegram.
 > **Objetivo do site:** portfólio público para **prospecção de clientes**. O visitante só vê as fotos, com zoom; não edita nem apaga nada.
 
@@ -124,7 +124,7 @@ Cada passo perde gente. O site precisa encurtar o caminho entre **ver o trabalho
 
 ### 4.5 Velocidade e celular
 
-- **Miniaturas:** a capa e a grade deveriam usar uma versão reduzida da foto (por exemplo, 600 px de largura), e o zoom a original. Isso exige uma mudança na API, a "opção C" que ficou para depois na Onda 3. **Decisão pendente:** fazer na Onda 4 ou medir primeiro.
+- **Miniaturas (decidido e feito na Onda 4):** a capa e a grade usam a miniatura (até 600 px) e o zoom usa a versão de exibição (até 2048 px, JPEG qualidade 85). **A original nunca é guardada nem servida.** Os metadados pessoais (EXIF, GPS) são removidos no upload.
 - `loading="lazy"` em todas as imagens, como a galeria atual já faz.
 - Resolver os TODOs de CSS do Hero e da Galeria. A grade passa a ter 1 coluna no celular, 2 no tablet e 3 no desktop.
 
@@ -147,12 +147,12 @@ Cada passo perde gente. O site precisa encurtar o caminho entre **ver o trabalho
 
 | Item | Onda |
 |---|---|
-| Seção de álbuns na home, logo após o Hero, com os 6 mais recentes | 4 |
-| Página `/albums` e página `/albums/:id` com grade e zoom | 4 |
-| Chamada para o WhatsApp no fim do álbum e "Contato" no menu | 4 |
-| Seta no Hero e ajustes de celular (TODOs de CSS) | 4 |
-| SEO básico (título, idioma, descrição, `og:image`) | 4 |
-| Miniaturas para capas e grade | 4 ou depois (decisão pendente) |
+| Seção de álbuns na home, logo após o Hero, com os 6 mais recentes | 4 ✅ |
+| Página `/albums` e página `/albums/:id` com grade e zoom | 4 ✅ |
+| Chamada para o WhatsApp no fim do álbum e "Contato" no menu | 4 ✅ |
+| Seta no Hero e ajustes de celular (TODOs de CSS) | 4 ✅ |
+| SEO básico (título, idioma, descrição); `og:image` aguarda foto real (C1) | 4 ✅ (parcial) |
+| Miniaturas para capas e grade, sem original e sem metadados | 4 ✅ |
 | Conteúdo real no Sobre | 1 (pendente, depende da fotógrafa) |
 | Depoimentos | Futuro (depende de conteúdo) |
 | Medição (analytics) | 6 |

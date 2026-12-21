@@ -24,18 +24,17 @@
   background: rgba(0,0,0,0.06);
 }
 
+/* In normal flow (not fixed): a fixed footer covered the Hero scroll cue,
+   the end-of-album WhatsApp call to action and ~110px of every phone screen. */
 .footer {
-  position: fixed;
-  left: 0;
-  bottom: 0;
   width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 14px 12px 8px;
+  padding: 40px 12px 24px;
   gap: 6px;
-  pointer-events: auto;
+  border-top: 1px solid rgba(201, 169, 110, 0.15);
 }
 
 .footer-copy {

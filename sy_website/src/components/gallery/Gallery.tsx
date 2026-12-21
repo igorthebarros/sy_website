@@ -10,18 +10,6 @@ export default function Gallery() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // TODO: Move API call to a service file and handle errors properly
-  // useEffect(() => {
-  //   fetch("https://localhost:32771/instagram/posts")
-  //     .then(res => res.json())
-  //     .then(data => {
-  //       // Meta payload usually inside "data"
-  //       setPosts(data.data || data);
-  //       setLoading(false);
-  //     })
-  //     .catch(() => setLoading(false));
-  // }, []);
-
   useEffect(() => {
     async function loadPosts() {
       try {
@@ -29,7 +17,7 @@ export default function Gallery() {
         setPosts(data);
       } catch (err) {
         console.error(err);
-        setError("Unable to load gallery at the moment.");
+        setError("Não foi possível carregar a galeria agora.");
       } finally {
         setLoading(false);
       }
@@ -40,8 +28,8 @@ export default function Gallery() {
   if (loading) {
     return (
       <section className="section">
-        <h2 className="gold">Gallery</h2>
-        <p className="center">Loading photos...</p>
+        <h2 className="gold">Últimos trabalhos</h2>
+        <p className="center">Carregando fotos…</p>
       </section>
     );
   }
@@ -49,7 +37,7 @@ export default function Gallery() {
   if (error) {
     return (
       <section className="section">
-        <h2 className="gold">Gallery</h2>
+        <h2 className="gold">Últimos trabalhos</h2>
         <p className="center error">{error}</p>
       </section>
     );
@@ -57,7 +45,7 @@ export default function Gallery() {
 
   return (
     <section id="gallery" className="section fade-in">
-      <h2 className="gold">Latest Work</h2>
+      <h2 className="gold">Últimos trabalhos</h2>
 
       <PhotoProvider>
         <div className="gallery-grid">
@@ -69,7 +57,7 @@ export default function Gallery() {
                 <a href={post.permalink} target="_blank" rel="noreferrer">
                   <img
                     src={post.media_url}
-                    alt={post.caption || "Instagram photo"}
+                    alt={post.caption || "Foto do Instagram"}
                     loading="lazy"
                   />
                   {post.caption && (
