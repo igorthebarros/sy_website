@@ -216,16 +216,18 @@ Frontend:
 
 ---
 
-## 🌊 Wave 3 — Persistence & Album API
+## 🌊 Wave 3 — Persistence & Album API — ✅ completed 2026-12-21
 
 **Goal: uploads are recorded in a database and served to the website.**
 
-- [ ] Add EF Core (SQLite for dev is sufficient; SQL Server/Postgres for prod) with the handbook's schema: `Photoshoot` (Id, Name, Date, Client, Location) and `Photo` (Id, PhotoshootId FK, FileName, StoragePath, UploadedAt). Create initial migration.
-- [ ] On `/shoot`, upsert a `Photoshoot`; store the active album per chat **in the DB** (replaces the Wave 2 in-memory dictionary).
-- [ ] On each saved photo, insert a `Photo` row.
-- [ ] Add read endpoints: `GET /api/albums` and `GET /api/albums/{id}/photos`.
-- [ ] Serve stored images (static file middleware over the storage folder, or a `GET /api/photos/{id}/content` streaming endpoint).
-- [ ] Introduce an `IPhotoStorage` abstraction (local-disk implementation now; S3/Azure Blob later without touching the service).
+> Design: `docs/superpowers/specs/2026-12-21-wave-3-persistence-album-api-design.md` · Plan: `docs/superpowers/plans/2026-12-21-wave-3-persistence-album-api.md`
+
+- [x] Add EF Core (SQLite; EF Core 10.0.16) with the schema `Photoshoot` (Id, Name, CreatedAt) and `Photo` (Id, PhotoshootId FK, StorageKey, OriginalFileName, ContentType, SizeBytes, UploadedAt, TelegramFileUniqueId), plus `ChatAlbum`. Initial migration `InitialAlbums`, applied on startup. (`Client`/`Location` dropped: the site is a public portfolio and the internal album name is never public.)
+- [x] On `/shoot`, upsert a `Photoshoot` (case-insensitive); store the active album per chat **in the DB** (replaces the Wave 2 in-memory dictionary).
+- [x] On each saved photo, insert a `Photo` row (duplicate Telegram deliveries ignored by `file_unique_id`; a failed insert removes the file).
+- [x] Add read endpoints: `GET /api/albums` and `GET /api/albums/{id}/photos` (no album names; `default` and empty albums hidden).
+- [x] Serve stored images via `GET /api/photos/{id}/content` (streaming endpoint, 1-year immutable cache).
+- [x] Introduce an `IPhotoStorage` abstraction (`LocalPhotoStorage`, rejects keys outside its root).
 
 **Exit criteria:** photos sent via Telegram are queryable via the API with correct album grouping and viewable in a browser by URL.
 
@@ -383,7 +385,7 @@ Validation: `dotnet build sy_api/sy_api.slnx` clean; `dotnet test sy_api/Tests/T
 | Wave 0 — Security Triage | ✅ 100% | — |
 | Wave 1 — Instagram read path | 🟡 Backend done | Remaining (frontend): `VITE_API_URL` E2E verification on a fresh checkout; About-section Unsplash placeholders |
 | Wave 2 — Telegram webhook MVP | ✅ Done | Production `setWebhook` moved to Wave 6 |
-| Wave 3 — Persistence & Album API | ⏳ 0% | Next |
+| Wave 3 — Persistence & Album API | ✅ Done (2026-12-21, branch `wave-3-persistence`) | Real-Telegram E2E check optional; see testing checklist |
 | Waves 4–6 | ⏳ 0% | — |
 
 ## Fixes applied (branch `wave-2-finish`)
@@ -420,7 +422,7 @@ Consolidated, prioritized list of every issue found. IDs referenced throughout t
 | Q1 | 🟠 | ⏳ Missing | 3 Instagram POST endpoints are stubs calling `GetPostsAsync` | InstagramController.cs | 5 |
 | Q2 | 🟠 | ✅ Done | `{id}` route params ignored in service calls | InstagramController / InstagramService | 1 |
 | Q3 | 🟠 | ✅ Done | Errors leaked via `BadRequest(e.Message)`, no logging | All controllers | 1 |
-| Q4 | 🟡 | ⏳ Missing | No database / persistence (0% of documented schema) | — | 3 |
+| Q4 | 🟡 | ✅ Done | No database / persistence (0% of documented schema) — SQLite + EF Core added in Wave 3 | — | 3 |
 | Q5 | 🟡 | ⏳ Missing | Frontend Dockerfile is dev-only | sy_website/Dockerfile | 6 |
 | Q6 | 🟡 | ⏳ Missing | `.github/workflows` empty — no CI | .github/ | 6 |
 | Q7 | 🟡 | ⏳ Missing | About section uses Unsplash placeholders | About.tsx | 1 |
@@ -428,7 +430,7 @@ Consolidated, prioritized list of every issue found. IDs referenced throughout t
 | Q9 | 🟡 | ⏳ Missing | `react-router-dom` installed but unused | sy_website | 4 |
 | Q10 | 🟡 | ⏳ Missing | ~130 lines of dead commented-out code | InstagramController.cs | 5/6 |
 | Q11 | 🟡 | 🔄 In progress | No tests anywhere | — | 2+ |
-| D1 | 🟡 | ⏳ Missing | Handbook says Instagram "not covered" but it's the main implemented feature; album read API unspecified | gpt-deep-research-report.md | 6 |
+| D1 | 🟡 | 🔄 In progress | Handbook says Instagram "not covered" but it's the main implemented feature; album read API unspecified (album API now documented in PROJECT_DOCUMENTATION.md, Wave 3) | gpt-deep-research-report.md | 6 |
 
 ---
 

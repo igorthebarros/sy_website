@@ -47,12 +47,34 @@ After changing the setting, stop the API with `Ctrl+C` and restart it from the r
 dotnet run --no-build --project ".\sy_api\API\API.csproj" --launch-profile http
 ```
 
-Use `--no-build` only when the API has already been built and no source code has changed. Keep ngrok running. The active album is held in memory, so send `/shoot test` again after restarting, wait for `Album set to: test`, and send one regular photo. After `Photo saved.`, check the file:
+Use `--no-build` only when the API has already been built and no source code has changed. Keep ngrok running. The active album is stored in the database, so it survives the restart: send one regular photo (or `/shoot test` first if you never selected an album). After `Photo saved.`, check the file:
 
 ```powershell
 explorer (Join-Path $env:LOCALAPPDATA "SyPortfolio\photos\test")
 ```
 
 If `Telegram:PhotoStoragePath` is empty or unset, storage falls back to `AppContext.BaseDirectory/photo-storage` (typically `sy_api\API\bin\Debug\net10.0\photo-storage` during local Debug runs). Changing the setting does not move existing uploads.
+
+### Local album database (Windows)
+
+Albums and photos are recorded in a SQLite database. The API creates it and applies migrations on startup. To keep it next to the photos instead of the build output, run from the **repository root**:
+
+```powershell
+dotnet user-secrets set "ConnectionStrings:SyDatabase" "Data Source=$env:LOCALAPPDATA\SyPortfolio\sy.db" --project ".\sy_api\API\API.csproj"
+```
+
+If `ConnectionStrings:SyDatabase` is empty or unset, the database is `AppContext.BaseDirectory/sy.db` (typically `sy_api\API\bin\Debug\net10.0\sy.db`).
+
+### Building on a machine with a private NuGet feed
+
+If `dotnet build` fails with `NU1301` because a private feed is configured globally, restore from nuget.org only and build without restoring:
+
+```powershell
+dotnet restore sy_api/sy_api.slnx --source https://api.nuget.org/v3/index.json
+```
+
+```powershell
+dotnet build sy_api/sy_api.slnx --no-restore
+```
 
 See [Telegram Bot Integration](PROJECT_DOCUMENTATION.md#telegram-bot-integration) for configuration details and [the testing checklist](markdowns/testing-checklist.md#manual-local-integration-validation--2026-10-08) for the verified local test.

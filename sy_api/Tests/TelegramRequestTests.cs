@@ -18,9 +18,9 @@ public class TelegramRequestTests
             "text": "/shoot wedding-2026",
             "photo": [
               { "file_id": "small-file-id", "width": 90, "height": 60 },
-              { "file_id": "large-file-id", "width": 1280, "height": 853 }
+              { "file_id": "large-file-id", "file_unique_id": "large-unique", "width": 1280, "height": 853 }
             ],
-            "document": { "file_id": "doc-file-id", "file_name": "photo.jpg" }
+            "document": { "file_id": "doc-file-id", "file_unique_id": "doc-unique", "file_name": "photo.jpg", "mime_type": "image/png" }
           }
         }
         """;
@@ -38,6 +38,9 @@ public class TelegramRequestTests
         Assert.Equal("large-file-id", update.Message.Photo?.Last().FileId);
         Assert.Equal("doc-file-id", update.Message.Document?.FileId);
         Assert.Equal("photo.jpg", update.Message.Document?.FileName);
+        Assert.Equal("large-unique", update.Message.Photo?.Last().FileUniqueId);
+        Assert.Equal("doc-unique", update.Message.Document?.FileUniqueId);
+        Assert.Equal("image/png", update.Message.Document?.MimeType);
     }
 
     [Fact]
