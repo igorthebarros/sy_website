@@ -16,16 +16,19 @@ public class TelegramServiceTests : IDisposable
         Path.Combine(Path.GetTempPath(), "sy-telegram-tests", Guid.NewGuid().ToString("N"));
 
     private readonly FakeTelegramClient _client = new();
+    private readonly TestDatabase _db = new();
 
     public void Dispose()
     {
+        _db.Dispose();
+
         if (Directory.Exists(_storagePath))
         {
             Directory.Delete(_storagePath, recursive: true);
         }
     }
 
-    private TelegramService CreateService(string? allowedUserId = "111222333", ICurrentAlbumStore? store = null)
+    private TelegramService CreateService(string? allowedUserId = "111222333", IAlbumStore? store = null)
     {
         var config = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
@@ -39,7 +42,7 @@ public class TelegramServiceTests : IDisposable
         return new TelegramService(
             NullLogger<TelegramService>.Instance,
             _client,
-            store ?? new CurrentAlbumStore(),
+            store ?? new AlbumStore(_db.CreateContext()),
             config);
     }
 

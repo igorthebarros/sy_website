@@ -1,0 +1,69 @@
+using Service.Services;
+
+namespace Tests;
+
+public class AlbumStoreTests : IDisposable
+{
+    private readonly TestDatabase _db = new();
+
+    public void Dispose() => _db.Dispose();
+
+    private AlbumStore NewStore() => new(_db.CreateContext());
+
+    [Fact]
+    public async Task SetActiveAlbum_CreatesAlbumAndReturnsSanitizedName()
+    {
+        var album = await NewStore().SetActiveAlbumAsync("chat-1", "../wedding");
+
+        Assert.Equal("-wedding", album.Name);
+        using var check = _db.CreateContext();
+        Assert.Single(check.Photoshoots);
+    }
+
+    [Fact]
+    public async Task SetActiveAlbum_SameNameDifferentCase_ReusesAlbum()
+    {
+        var store = NewStore();
+
+        var first = await store.SetActiveAlbumAsync("chat-1", "Casamento");
+        var second = await store.SetActiveAlbumAsync("chat-1", "casamento");
+
+        Assert.Equal(first.Id, second.Id);
+        using var check = _db.CreateContext();
+        Assert.Single(check.Photoshoots);
+    }
+
+    [Fact]
+    public async Task GetActiveAlbum_WithoutShoot_ReturnsDefaultAlbum()
+    {
+        var first = await NewStore().GetActiveAlbumAsync("chat-1");
+        var second = await NewStore().GetActiveAlbumAsync("chat-1");
+
+        Assert.Equal(AlbumNames.Default, first.Name);
+        Assert.Equal(first.Id, second.Id);
+        using var check = _db.CreateContext();
+        Assert.Single(check.Photoshoots);
+    }
+
+    [Fact]
+    public async Task ActiveAlbum_SurvivesNewContext()
+    {
+        var set = await NewStore().SetActiveAlbumAsync("chat-1", "keep");
+
+        var read = await NewStore().GetActiveAlbumAsync("chat-1");
+
+        Assert.Equal(set.Id, read.Id);
+        Assert.Equal("keep", read.Name);
+    }
+
+    [Fact]
+    public async Task ActiveAlbum_IsPerChat()
+    {
+        var store = NewStore();
+        await store.SetActiveAlbumAsync("1", "a");
+        await store.SetActiveAlbumAsync("2", "b");
+
+        Assert.Equal("a", (await NewStore().GetActiveAlbumAsync("1")).Name);
+        Assert.Equal("b", (await NewStore().GetActiveAlbumAsync("2")).Name);
+    }
+}

@@ -15,7 +15,7 @@ namespace Service.Services
     {
         private readonly ILogger _logger;
         private readonly ITelegramClient _client;
-        private readonly ICurrentAlbumStore _albumStore;
+        private readonly IAlbumStore _albumStore;
         private readonly IConfiguration _config;
         private readonly string ALLOWED_USER_ID;
         private readonly string STORAGE_PATH;
@@ -27,7 +27,7 @@ namespace Service.Services
         public TelegramService(
             ILogger<TelegramService> logger,
             ITelegramClient client,
-            ICurrentAlbumStore albumStore,
+            IAlbumStore albumStore,
             IConfiguration config)
         {
             _logger = logger;
@@ -83,7 +83,7 @@ namespace Service.Services
                 message.Text.StartsWith("/shoot"))
             {
                 var album = message.Text.Replace("/shoot", "").Trim();
-                var sanitizedAlbum = _albumStore.SetAlbum(chatId, album);
+                var sanitizedAlbum = (await _albumStore.SetActiveAlbumAsync(chatId, album)).Name;
 
                 _logger.LogInformation(
                     "Set active album for chat {ChatId} to {Album}", chatId, sanitizedAlbum);
@@ -208,7 +208,7 @@ namespace Service.Services
 
             var bytes = await _client.GetByteArrayAsync(fileUrl);
 
-            var albumPath = Path.Combine(storagePath, _albumStore.GetAlbumOrDefault(chatId));
+            var albumPath = Path.Combine(storagePath, (await _albumStore.GetActiveAlbumAsync(chatId)).Name);
 
             if (!Directory.Exists(albumPath))
                 Directory.CreateDirectory(albumPath);
