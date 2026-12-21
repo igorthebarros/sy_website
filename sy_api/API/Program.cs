@@ -1,5 +1,8 @@
 using Infrastructure.Instagram;
+using Infrastructure.Persistence;
+using Infrastructure.Storage;
 using Infrastructure.Telegram;
+using Microsoft.EntityFrameworkCore;
 using MetaService.Services;
 using Service.Services;
 
@@ -29,6 +32,22 @@ builder.Services.AddHttpClient<ITelegramClient, TelegramClient>(client =>
 {
     client.BaseAddress = new Uri(builder.Configuration["Telegram:BaseUrl"]!);
 });
+
+var connectionString = builder.Configuration.GetConnectionString("SyDatabase");
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    connectionString = $"Data Source={Path.Combine(AppContext.BaseDirectory, "sy.db")}";
+}
+
+builder.Services.AddDbContext<SyDbContext>(options => options.UseSqlite(connectionString));
+
+var photoStorageRoot = builder.Configuration["Telegram:PhotoStoragePath"];
+if (string.IsNullOrWhiteSpace(photoStorageRoot))
+{
+    photoStorageRoot = Path.Combine(AppContext.BaseDirectory, "photo-storage");
+}
+
+builder.Services.AddSingleton<IPhotoStorage>(new LocalPhotoStorage(photoStorageRoot));
 
 var allowedOrigins = builder.Configuration
     .GetSection("Cors:AllowedOrigins")
@@ -64,6 +83,11 @@ builder.Services.AddCors(options =>
 });
 
 var app = builder.Build();
+
+using (var scope = app.Services.CreateScope())
+{
+    scope.ServiceProvider.GetRequiredService<SyDbContext>().Database.Migrate();
+}
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())

@@ -1,0 +1,22 @@
+namespace Infrastructure.Persistence
+{
+    public class Photo
+    {
+        public int Id { get; set; }
+        public int PhotoshootId { get; set; }
+        public Photoshoot Photoshoot { get; set; } = null!;
+
+        /// <summary>Relative key in <c>IPhotoStorage</c>, e.g. "album/3f2c....jpg". Never public.</summary>
+        public string StorageKey { get; set; } = string.Empty;
+
+        /// <summary>File name as sent in Telegram (documents only).</summary>
+        public string? OriginalFileName { get; set; }
+
+        public string ContentType { get; set; } = string.Empty;
+        public long SizeBytes { get; set; }
+        public DateTime UploadedAt { get; set; }
+
+        /// <summary>Telegram <c>file_unique_id</c>; used to ignore re-delivered updates.</summary>
+        public string TelegramFileUniqueId { get; set; } = string.Empty;
+    }
+}
