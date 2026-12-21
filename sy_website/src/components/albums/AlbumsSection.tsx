@@ -11,8 +11,16 @@ const HOME_ALBUM_LIMIT = 6;
  * Albums right after the Hero, so visitors see the work first.
  * Renders nothing while loading, on error, or when there are no public albums yet.
  */
-export default function AlbumsSection() {
+export default function AlbumsSection({ onSettled }: { onSettled?: () => void } = {}) {
   const [albums, setAlbums] = useState<Album[] | null>(null);
+
+  useEffect(() => {
+    if (albums !== null) {
+      onSettled?.();
+    }
+    // Notify once per load result, not when the parent passes a new callback.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [albums]);
 
   useEffect(() => {
     let active = true;

@@ -79,4 +79,19 @@ describe("AlbumPage", () => {
 
     expect(await screen.findByText("Não foi possível carregar o álbum agora.")).toBeInTheDocument();
   });
+  it("keeps each photo's own proportions and only crops legacy photos without a size", async () => {
+    getAlbumPhotosMock.mockResolvedValue([
+      { ...photo(5), width: 1365, height: 2048 },
+      { ...photo(6), width: null, height: null },
+    ]);
+
+    renderAt("/albums/12");
+
+    const portrait = await screen.findByRole("img", { name: "Foto 1 do Álbum 12" });
+    const legacy = screen.getByRole("img", { name: "Foto 2 do Álbum 12" });
+    expect(portrait).toHaveAttribute("width", "1365");
+    expect(portrait).toHaveAttribute("height", "2048");
+    expect(portrait).not.toHaveClass("photo-legacy");
+    expect(legacy).toHaveClass("photo-legacy");
+  });
 });

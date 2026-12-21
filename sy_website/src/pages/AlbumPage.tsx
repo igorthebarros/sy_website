@@ -91,6 +91,7 @@ export default function AlbumPage() {
                     loading="lazy"
                     width={photo.width ?? undefined}
                     height={photo.height ?? undefined}
+                    className={photo.width && photo.height ? undefined : "photo-legacy"}
                   />
                 </PhotoView>
               ))}

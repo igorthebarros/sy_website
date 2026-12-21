@@ -1,8 +1,9 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
-import { getAlbums } from "./services/AlbumService";
+import type { Album } from "./models/Album";
+import { getAlbumPhotos, getAlbums } from "./services/AlbumService";
 import { getInstagramPosts } from "./services/InstagramService";
 
 vi.mock("./services/AlbumService", () => ({
@@ -27,7 +28,17 @@ describe("App", () => {
     vi.mocked(getAlbums).mockResolvedValue([]);
     vi.mocked(getInstagramPosts).mockResolvedValue([]);
     vi.mocked(Element.prototype.scrollIntoView).mockClear();
+    vi.mocked(window.scrollTo).mockClear();
   });
+
+  function scrolledIds(): string[] {
+    return vi.mocked(Element.prototype.scrollIntoView).mock.contexts.map((el) => (el as Element).id);
+  }
+
+  function navLink(name: string): HTMLElement {
+    const nav = screen.getByRole("navigation");
+    return [...nav.querySelectorAll("a")].find((a) => a.textContent === name) as HTMLElement;
+  }
 
   it("redirects unknown routes to home", async () => {
     renderAt("/does-not-exist");
@@ -58,5 +69,47 @@ describe("App", () => {
     await waitFor(() => expect(Element.prototype.scrollIntoView).toHaveBeenCalled());
     const target = vi.mocked(Element.prototype.scrollIntoView).mock.contexts[0] as Element;
     expect(target.id).toBe("about");
+  });
+  it("scrolls to the top when navigating to another page", async () => {
+    renderAt("/");
+    await screen.findByRole("heading", { name: "Syella Pinheiro" });
+    vi.mocked(window.scrollTo).mockClear();
+
+    fireEvent.click(navLink("Álbuns"));
+
+    await screen.findByRole("heading", { level: 1, name: "Álbuns" });
+    expect(window.scrollTo).toHaveBeenCalledWith(0, 0);
+  });
+
+  it("scrolls again when the same section link is clicked twice", async () => {
+    renderAt("/#contact");
+    await waitFor(() => expect(scrolledIds()).toContain("contact"));
+    const before = scrolledIds().filter((id) => id === "contact").length;
+
+    fireEvent.click(navLink("Contato"));
+
+    await waitFor(() =>
+      expect(scrolledIds().filter((id) => id === "contact").length).toBeGreaterThan(before),
+    );
+  });
+
+  it("re-scrolls to About after the albums section appears", async () => {
+    vi.mocked(getAlbumPhotos).mockResolvedValue([]);
+    let resolveAlbums: (albums: Album[]) => void = () => {};
+    vi.mocked(getAlbums).mockReturnValue(new Promise((resolve) => (resolveAlbums = resolve)));
+    renderAt("/albums/1");
+    await screen.findByRole("heading", { name: "Álbum 1" });
+
+    fireEvent.click(navLink("Sobre"));
+    await waitFor(() => expect(scrolledIds()).toContain("about"));
+    const before = scrolledIds().length;
+
+    await act(async () => {
+      resolveAlbums([{ id: 1, createdAt: "2026-12-21T14:00:00Z", photoCount: 2, coverPhotoUrl: "http://x/1" }]);
+    });
+
+    expect(await screen.findByRole("heading", { name: "Álbuns" })).toBeInTheDocument();
+    await waitFor(() => expect(scrolledIds().length).toBeGreaterThan(before));
+    expect(scrolledIds().at(-1)).toBe("about");
   });
 });
