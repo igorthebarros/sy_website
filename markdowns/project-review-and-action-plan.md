@@ -1,7 +1,7 @@
 # SY Photography — Project Review & Action Plan
 
 > **Date:** 2026-08-03
-> **Last status update:** 2026-08-06
+> **Last status update:** 2026-12-21
 > **Scope reviewed:** `markdowns/gpt-deep-research-report.md` (Developer Handbook), `sy_api/` (.NET backend: API, Infrastructure, Service), `sy_website/` (React frontend), `.github/`
 > **Review method:** Dual-perspective review — Software Architect (alignment & design) and Senior Software Engineer (implementation status & gaps) — followed by a wave-based action plan.
 
@@ -196,7 +196,7 @@ Frontend:
 
 ---
 
-## 🌊 Wave 2 — Telegram Webhook MVP (upload photos to disk)
+## 🌊 Wave 2 — Telegram Webhook MVP (upload photos to disk) — ✅ completed 2026-12-21
 
 **Goal: photographer sends `/shoot album` + photos in Telegram → files land in the correct folder on the server.**
 
@@ -205,12 +205,12 @@ Frontend:
 - [x] Fix `DownloadFile`: use `GET_FILE_INFO_URL` for the `getFile` call and `FILE_URL` for the byte download.
 - [x] **Enforce the whitelist**: reject updates where `from.id != Telegram:AllowedUserId` (return 200 to Telegram, log, and ignore — don't Forbid, to avoid retries).
 - [x] Verify the `X-Telegram-Bot-Api-Secret-Token` header against config; register the webhook with `secret_token`. (Header check implemented via `Telegram:WebhookSecretToken`; webhook registration with `secret_token` is a manual deployment step — **not yet done**.)
-- [ ] Register `setWebhook` with `secret_token` on production deployment.
+- [x] ~~Register `setWebhook` with `secret_token` on production deployment.~~ **Moved to Wave 6** (needs a production URL). Local registration via ngrok with `secret_token` was done on 2026-10-08.
 - [x] Replace `static CurrentAlbum.Name` with per-chat state (minimum: `ConcurrentDictionary<long chatId, string album>`; proper fix arrives with the DB in Wave 3).
 - [x] Sanitize file names from Telegram (`Path.GetFileName`, strip invalid chars) before writing to disk.
 - [x] Move `PhotoStoragePath` to a configurable, non-hardcoded location; add try/catch + `ILogger` throughout the service.
 - [x] Fix the class-name typo `TelegramMesssage` → `TelegramMessage`.
-- [ ] Test locally with ngrok following the handbook's Section 6, using the curl payloads from Section 8.
+- [x] Test locally with ngrok following the handbook's Section 6, using the curl payloads from Section 8. (Real bot + ngrok on 2026-10-08: `/shoot`, photo save, custom storage folder. Unauthorized user, invalid secret, documents and multiple albums covered by automated tests on 2026-12-21 — see `testing-checklist.md`.)
 
 **Exit criteria:** real photo sent in Telegram appears under `{storage}/{album}/`; unauthorized sender is ignored; bot replies with confirmation messages; `getWebhookInfo` shows no errors.
 
@@ -267,7 +267,7 @@ Build & deploy:
 - [ ] Add a production frontend Dockerfile (multi-stage: `npm run build` → nginx serving `dist/`).
 - [ ] Add `docker-compose.yml` (api + web + volume for photo storage + db).
 - [ ] GitHub Actions: workflow 1 — .NET build + test on push/PR; workflow 2 — frontend lint + build; workflow 3 — deploy on tag/main (target per handbook Section 10: Azure App Service or container host; frontend to Netlify/Vercel/S3).
-- [ ] Production domain + TLS; re-register Telegram webhook to the production URL with `secret_token`.
+- [ ] Production domain + TLS; register the Telegram webhook (`setWebhook`) to the production URL with `secret_token` (moved here from Wave 2).
 - [ ] Before deployment, move all production secrets to a managed secret store (for example Azure Key Vault, GitHub Actions secrets, or equivalent) and confirm they are not exposed in config files, environment dumps, or container images.
 
 Hardening:
@@ -364,13 +364,39 @@ After every merged PR, update both files below:
 ## Issues found during review → fixes applied
 
 1. **S2 (🔴):** webhook did not verify `X-Telegram-Bot-Api-Secret-Token` — **fixed**: constant-time comparison against `Telegram:WebhookSecretToken`; requests with an invalid token get 401. Webhook must be re-registered with `secret_token` once deployed.
-2. **B5 (🔴):** `TelegramRequest` models did not match Telegram's snake_case `Update` schema, so real payloads would not deserialize — **fixed**: proper `[JsonPropertyName]` models (`update_id`, `message.from.id`, `message.chat.id`, `message.text`, `message.photo[]`, `message.document`), including `getFile` response (`result.file_path`). Whitelist now checks `from.id` per plan; highest-resolution photo selected by `file_size`.
+2. **B5 (🔴):** `TelegramRequest` models did not match Telegram's snake_case `Update` schema, so real payloads would not deserialize — **fixed**: proper `[JsonPropertyName]` models (`update_id`, `message.from.id`, `message.chat.id`, `message.text`, `message.photo[]`, `message.document`), including `getFile` response (`result.file_path`). Whitelist now checks `from.id` per plan; highest-resolution photo selected as the last item of `photo[]` (Telegram orders sizes ascending).
 3. **Hardcoded Windows path:** `PhotoStoragePath` defaulted to `C:\photo-storage` — **fixed**: empty by default with a cross-platform fallback (`{app}/photo-storage`).
 4. **Q8 typo:** `TelegramMesssage` → `TelegramMessage` — **fixed** (namespace drift still pending, Wave 6).
 5. **Wave 1 route prefix:** controller-level `[Route("instagram")]` added to `InstagramController`; public URLs unchanged.
 6. **Stale branch:** `wave-1-backend` is fully merged — delete it (`git push origin --delete wave-1-backend`).
 
 Validation: `dotnet build sy_api/sy_api.slnx` clean; `dotnet test sy_api/Tests/Tests.csproj` 8/8 pass; real Telegram `Update` payload deserialization verified.
+
+---
+
+# Status Review — 2026-12-21 (Wave 2 close-out)
+
+## Wave completion
+
+| Wave | Progress | Notes |
+|---|---|---|
+| Wave 0 — Security Triage | ✅ 100% | — |
+| Wave 1 — Instagram read path | 🟡 Backend done | Remaining (frontend): `VITE_API_URL` E2E verification on a fresh checkout; About-section Unsplash placeholders |
+| Wave 2 — Telegram webhook MVP | ✅ Done | Production `setWebhook` moved to Wave 6 |
+| Wave 3 — Persistence & Album API | ⏳ 0% | Next |
+| Waves 4–6 | ⏳ 0% | — |
+
+## Fixes applied (branch `wave-2-finish`)
+
+1. **Secret-token check drifted from this document.** `develop` compared the header with a plain `!=` and returned **200** on mismatch, while the 2026-08-17 review states constant-time comparison + 401. The constant-time version only existed on the unmerged `copilot/review-developer-branch-status` branch. **Fixed:** `CryptographicOperations.FixedTimeEquals` and `401 Unauthorized` for a missing/wrong header (Telegram always sends the registered token, so a mismatch is never a Telegram retry).
+2. **`TelegramService` was not unit-testable** (depended on the concrete `TelegramClient`). **Fixed:** depends on `ITelegramClient`; DI registers `AddHttpClient<ITelegramClient, TelegramClient>`.
+3. **Tests:** 17 new tests (`TelegramServiceTests`, `TelegramControllerTests`) covering unauthorized user, missing config, invalid secret, documents with path traversal, multiple albums, per-chat albums, largest photo, download failure. Total 28/28 pass.
+
+## Known follow-ups (not Wave 2 blockers)
+
+- `Microsoft.OpenApi` 2.4.1 (via `Swashbuckle.AspNetCore`) has a known high-severity advisory (NU1903) → bump in Wave 6.
+- A document with the same file name as an existing one overwrites it → handle with the DB in Wave 3.
+- Active album is in memory and resets on restart → replaced by the DB in Wave 3.
 
 ---
 
