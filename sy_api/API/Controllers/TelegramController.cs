@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using Service.Domain.Entities;
@@ -41,14 +43,15 @@ namespace API.Controllers
 
             var providedSecretToken = Request.Headers[SecretTokenHeader].ToString();
 
-            if (providedSecretToken != expectedSecretToken)
+            // Telegram always sends the token registered via setWebhook, so a
+            // mismatch means the caller is not Telegram: reject it outright.
+            if (!SecretTokensMatch(providedSecretToken, expectedSecretToken))
             {
                 _logger.LogWarning(
-                    "Ignoring Telegram webhook call with a missing or invalid {Header} header",
+                    "Rejecting Telegram webhook call with a missing or invalid {Header} header",
                     SecretTokenHeader);
 
-                // Return 200 so Telegram does not keep retrying the update.
-                return Ok();
+                return Unauthorized();
             }
 
             try
@@ -69,6 +72,21 @@ namespace API.Controllers
                 _logger.LogError(e, "Error processing Telegram webhook");
                 return Problem(title: "Telegram webhook processing failed.");
             }
+        }
+
+        private static bool SecretTokensMatch(string providedToken, string expectedToken)
+        {
+            if (string.IsNullOrEmpty(providedToken))
+            {
+                return false;
+            }
+
+            var providedBytes = Encoding.UTF8.GetBytes(providedToken);
+            var expectedBytes = Encoding.UTF8.GetBytes(expectedToken);
+
+            // FixedTimeEquals returns false for different lengths without
+            // comparing contents, so equal-length inputs take constant time.
+            return CryptographicOperations.FixedTimeEquals(providedBytes, expectedBytes);
         }
     }
 }

@@ -1,6 +1,6 @@
 # Testing Checklist
 
-> Last updated: 2026-10-08
+> Last updated: 2026-12-21
 > Scope: Current project testability baseline and repeatable PR validation checklist.
 
 ## Purpose
@@ -8,14 +8,33 @@
 This file is the single source of truth for testing status and routines.
 Update it every time a PR is merged so the team always knows what is tested, what is partially testable, and what is still blocked.
 
-## Current Baseline (2026-08-21)
+## Current Baseline (2026-12-21)
 
 ### Verified by execution
 
-- Backend unit tests: PASS (`dotnet test sy_api/Tests/Tests.csproj`) with 11 passed tests.
-- Frontend production build: PASS (`npm run build` in `sy_website`).
+- Backend build: PASS (`dotnet build sy_api/sy_api.slnx`, 0 errors).
+- Backend unit tests: PASS (`dotnet test sy_api/Tests/Tests.csproj`) with 28 passed tests (11 previous + 17 new Telegram service/controller tests).
 - API runtime smoke (Development): PASS (`GET /swagger/v1/swagger.json` returned 200).
-- Telegram webhook smoke: PASS (`POST /api/telegram/webhook` with a minimal `update_id` payload returned 200).
+- Telegram webhook smoke: PASS (`POST /api/telegram/webhook` without the secret header, or with a wrong one, returned 401).
+- Frontend production build: last verified 2026-08-21; not rerun on 2026-12-21 (no frontend changes).
+
+> **Restore note:** if `dotnet build` fails with `NU1301` against a private feed configured globally on the machine, restore from nuget.org only: `dotnet restore sy_api/sy_api.slnx --source https://api.nuget.org/v3/index.json`, then build with `--no-restore`.
+
+### Automated Telegram coverage (added 2026-12-21)
+
+These are unit tests with a fake Telegram client and a temporary storage folder. They do **not** replace the manual real-Telegram checks below; they cover the behavior that the 2026-10-08 manual session left unverified.
+
+| Scenario | Test |
+|---|---|
+| Unauthorized `from.id` is ignored (no API calls, no files) | `TelegramServiceTests.Webhook_IgnoresUpdatesFromUnauthorizedUser` |
+| Missing `AllowedUserId` config ignores everything | `TelegramServiceTests.Webhook_IgnoresAllUpdatesWhenAllowedUserIdIsNotConfigured` |
+| Missing / wrong webhook secret → 401, service not called | `TelegramControllerTests.Webhook_RejectsMissingOrInvalidSecret` |
+| Secret not configured → 401 for every call | `TelegramControllerTests.Webhook_RejectsEverythingWhenSecretIsNotConfigured` |
+| Document upload saved with path stripped (`../../escape.jpg` → `escape.jpg` inside the album) | `TelegramServiceTests.Webhook_SavesDocumentWithPathStrippedFromItsFileName` |
+| Multiple albums: `/shoot a` → photo → `/shoot b` → photo lands in `a/` and `b/` | `TelegramServiceTests.Webhook_SavesPhotosIntoTheActiveAlbumAndSwitchesAlbums` |
+| Active album is separate per chat | `TelegramServiceTests.Webhook_KeepsActiveAlbumsSeparatePerChat` |
+| Largest photo size (last item of `photo[]`) is downloaded | `TelegramServiceTests.Webhook_DownloadsTheLargestPhotoSize` |
+| Download failure → failure reply, no file | `TelegramServiceTests.Webhook_RepliesWithFailureWhenDownloadFails` |
 
 
 ### Testable now
@@ -56,6 +75,8 @@ Repeat the folder setup, restart, and file-presence check using the [README inst
 
 Still unverified in this manual session: unauthorized-user rejection, invalid webhook-secret behavior, document uploads, multiple albums, and frontend display of Instagram data. Album database persistence and displaying Telegram uploads on the site remain unimplemented. These results do not mark the entire Telegram wave complete.
 
+Update 2026-12-21: unauthorized-user rejection, invalid webhook-secret behavior, document uploads and multiple albums are now covered by automated tests (see table above), and invalid-secret rejection (401) was confirmed against the running API. Optional manual confirmation with real Telegram: send a photo from a second Telegram account (expect no reply, no file) and send a photo as a file/document (expect `Photo uploaded successfully.`).
+
 ## Standard PR Test Checklist
 
 Run this checklist before and after merging PRs.
@@ -76,7 +97,7 @@ Run this checklist before and after merging PRs.
 
 - [ ] Verify frontend API base URL points to the intended backend
 - [ ] Verify `GET /instagram/posts` works end-to-end
-- [ ] Verify Telegram webhook endpoint accepts payload without 500
+- [ ] Verify Telegram webhook returns 401 without the secret header and 200 with the correct one (never 500)
 
 ### External Integrations (when relevant)
 
@@ -88,3 +109,4 @@ Run this checklist before and after merging PRs.
 Add one line per merged PR:
 
 - 2026-08-06 - PR #2 merged to `develop`; Wave 1 review fixes integrated; baseline tests re-run (backend tests, frontend build, API smoke).
+- 2026-12-21 - `wave-2-finish` (not yet merged): webhook secret uses constant-time compare and returns 401; `TelegramService` depends on `ITelegramClient`; 17 new Telegram tests; backend build + 28 tests + API smoke re-run.

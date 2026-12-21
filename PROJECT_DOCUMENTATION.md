@@ -818,6 +818,8 @@ ASPNETCORE_URLS=http://+:5000
 
 The backend receives real Telegram updates at `POST /api/telegram/webhook`. The configured user's `/shoot <album>` command selects an album for that chat, and subsequent photo uploads are downloaded into that album's folder.
 
+Every webhook call must carry the `X-Telegram-Bot-Api-Secret-Token` header matching `Telegram:WebhookSecretToken` (compared in constant time); a missing or wrong header, or an unset secret, returns `401 Unauthorized`. Updates from any sender other than `Telegram:AllowedUserId` are ignored silently with `200`.
+
 The local test on 2026-10-08 confirmed the command reply, photo-save reply, and file presence in the configured folder. Database album persistence, album read APIs, and displaying Telegram uploads on the website remain future work; a successful upload currently saves a file on disk.
 
 ### Configuration

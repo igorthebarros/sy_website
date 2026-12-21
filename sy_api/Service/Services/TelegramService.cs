@@ -14,7 +14,7 @@ namespace Service.Services
     public class TelegramService : ITelegramService
     {
         private readonly ILogger _logger;
-        private readonly TelegramClient _client;
+        private readonly ITelegramClient _client;
         private readonly ICurrentAlbumStore _albumStore;
         private readonly IConfiguration _config;
         private readonly string ALLOWED_USER_ID;
@@ -26,7 +26,7 @@ namespace Service.Services
 
         public TelegramService(
             ILogger<TelegramService> logger,
-            TelegramClient client,
+            ITelegramClient client,
             ICurrentAlbumStore albumStore,
             IConfiguration config)
         {

@@ -25,7 +25,7 @@ builder.Services.AddHttpClient<InstagramClient>(client =>
 builder.Services.Configure<TelegramOptions>(
     builder.Configuration.GetSection("Telegram"));
 
-builder.Services.AddHttpClient<TelegramClient>(client =>
+builder.Services.AddHttpClient<ITelegramClient, TelegramClient>(client =>
 {
     client.BaseAddress = new Uri(builder.Configuration["Telegram:BaseUrl"]!);
 });
