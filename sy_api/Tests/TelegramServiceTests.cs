@@ -1,5 +1,9 @@
 using System.Text;
+using System.Text.RegularExpressions;
+using Infrastructure.Persistence;
+using Infrastructure.Storage;
 using Infrastructure.Telegram;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Service.Domain.Entities;
@@ -28,21 +32,25 @@ public class TelegramServiceTests : IDisposable
         }
     }
 
-    private TelegramService CreateService(string? allowedUserId = "111222333", IAlbumStore? store = null)
+    /// <summary>
+    /// Builds a service on fresh DB contexts (like a new request scope or an API restart).
+    /// </summary>
+    private TelegramService CreateService(string? allowedUserId = "111222333", SyDbContext? serviceContext = null)
     {
         var config = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["Telegram:BotToken"] = "test-token",
                 ["Telegram:AllowedUserId"] = allowedUserId,
-                ["Telegram:PhotoStoragePath"] = _storagePath,
             })
             .Build();
 
         return new TelegramService(
             NullLogger<TelegramService>.Instance,
             _client,
-            store ?? new AlbumStore(_db.CreateContext()),
+            new AlbumStore(_db.CreateContext()),
+            serviceContext ?? _db.CreateContext(),
+            new LocalPhotoStorage(_storagePath),
             config);
     }
 
@@ -68,13 +76,13 @@ public class TelegramServiceTests : IDisposable
                 Chat = new TelegramChat { Id = chatId },
                 Photo = new List<TelegramPhotoSize>
                 {
-                    new() { FileId = "thumb-" + largestFileId, Width = 90, Height = 60 },
-                    new() { FileId = largestFileId, Width = 1280, Height = 853 },
+                    new() { FileId = "thumb-" + largestFileId, FileUniqueId = "u-thumb-" + largestFileId, Width = 90, Height = 60 },
+                    new() { FileId = largestFileId, FileUniqueId = "u-" + largestFileId, Width = 1280, Height = 853 },
                 },
             },
         };
 
-    private static TelegramRequest DocumentUpdate(string fileId, string fileName) =>
+    private static TelegramRequest DocumentUpdate(string fileId, string fileName, string? mimeType = "image/jpeg") =>
         new()
         {
             UpdateId = 3,
@@ -82,7 +90,13 @@ public class TelegramServiceTests : IDisposable
             {
                 From = new TelegramUser { Id = AllowedUserId },
                 Chat = new TelegramChat { Id = AllowedUserId },
-                Document = new TelegramDocument { FileId = fileId, FileName = fileName },
+                Document = new TelegramDocument
+                {
+                    FileId = fileId,
+                    FileUniqueId = "u-" + fileId,
+                    FileName = fileName,
+                    MimeType = mimeType,
+                },
             },
         };
 
@@ -90,6 +104,12 @@ public class TelegramServiceTests : IDisposable
         Directory.Exists(Path.Combine(_storagePath, album))
             ? Directory.GetFiles(Path.Combine(_storagePath, album))
             : Array.Empty<string>();
+
+    private List<Photo> PhotoRows()
+    {
+        using var context = _db.CreateContext();
+        return context.Photos.OrderBy(p => p.Id).ToList();
+    }
 
     [Fact]
     public async Task Webhook_IgnoresUpdatesFromUnauthorizedUser()
@@ -101,6 +121,7 @@ public class TelegramServiceTests : IDisposable
 
         Assert.Empty(_client.Calls);
         Assert.False(Directory.Exists(_storagePath));
+        Assert.Empty(PhotoRows());
     }
 
     [Theory]
@@ -190,7 +211,8 @@ public class TelegramServiceTests : IDisposable
         await service.Webhook(DocumentUpdate("doc-1", "../../escape.jpg"));
 
         var saved = Assert.Single(FilesIn("docs"));
-        Assert.Equal("escape.jpg", Path.GetFileName(saved));
+        Assert.Matches(new Regex("^[0-9a-f]{32}\\.jpg$"), Path.GetFileName(saved));
+        Assert.Equal("escape.jpg", Assert.Single(PhotoRows()).OriginalFileName);
         Assert.False(File.Exists(Path.Combine(_storagePath, "..", "escape.jpg")));
         Assert.Contains(_client.SentMessages, m => m.Text.Contains("uploaded successfully"));
     }
@@ -204,7 +226,106 @@ public class TelegramServiceTests : IDisposable
         await service.Webhook(PhotoUpdate("broken"));
 
         Assert.Empty(FilesIn("default"));
+        Assert.Empty(PhotoRows());
         Assert.Contains(_client.SentMessages, m => m.Text.Contains("Failed to save the photo."));
+    }
+
+    [Fact]
+    public async Task Webhook_PhotoCreatesRowInActiveAlbum()
+    {
+        var service = CreateService();
+
+        await service.Webhook(TextUpdate("/shoot album-a"));
+        await service.Webhook(PhotoUpdate("photo-a"));
+
+        var row = Assert.Single(PhotoRows());
+        Assert.Equal("image/jpeg", row.ContentType);
+        Assert.StartsWith("album-a/", row.StorageKey);
+        Assert.Null(row.OriginalFileName);
+        Assert.True(row.SizeBytes > 0);
+        Assert.Equal("u-photo-a", row.TelegramFileUniqueId);
+    }
+
+    [Fact]
+    public async Task Webhook_SameNamedDocumentsDoNotOverwrite()
+    {
+        var service = CreateService();
+
+        await service.Webhook(DocumentUpdate("doc-1", "same.jpg"));
+        await service.Webhook(DocumentUpdate("doc-2", "same.jpg"));
+
+        Assert.Equal(2, FilesIn("default").Length);
+        Assert.Equal(2, PhotoRows().Count);
+    }
+
+    [Theory]
+    [InlineData("application/pdf")]
+    [InlineData(null)]
+    public async Task Webhook_RejectsNonImageDocuments(string? mimeType)
+    {
+        var service = CreateService();
+
+        await service.Webhook(DocumentUpdate("doc-1", "file.pdf", mimeType));
+
+        Assert.Contains(_client.SentMessages, m => m.Text.Contains("Only JPG, PNG or WEBP"));
+        Assert.DoesNotContain(_client.Calls, c => c.Contains("getFile"));
+        Assert.Empty(PhotoRows());
+        Assert.False(Directory.Exists(_storagePath));
+    }
+
+    [Fact]
+    public async Task Webhook_PngDocumentStoredWithPngExtension()
+    {
+        var service = CreateService();
+
+        await service.Webhook(DocumentUpdate("doc-1", "picture.png", "image/png"));
+
+        var row = Assert.Single(PhotoRows());
+        Assert.EndsWith(".png", row.StorageKey);
+        Assert.Equal("image/png", row.ContentType);
+    }
+
+    [Fact]
+    public async Task Webhook_DuplicateDeliveryIsStoredOnce()
+    {
+        await CreateService().Webhook(PhotoUpdate("photo-1"));
+        await CreateService().Webhook(PhotoUpdate("photo-1"));
+
+        Assert.Single(PhotoRows());
+        Assert.Single(FilesIn("default"));
+        Assert.Single(_client.Calls, c => c.Contains("getFile"));
+        Assert.Equal(2, _client.SentMessages.Count(m => m.Text.Contains("Photo saved.")));
+    }
+
+    [Fact]
+    public async Task Webhook_DatabaseFailureRemovesFileAndReportsFailure()
+    {
+        await CreateService().Webhook(TextUpdate("/shoot failing"));
+        var failingContext = _db.CreateContext(new ThrowingSaveInterceptor());
+
+        await CreateService(serviceContext: failingContext).Webhook(PhotoUpdate("photo-1"));
+
+        Assert.Empty(FilesIn("failing"));
+        Assert.Empty(PhotoRows());
+        Assert.Contains(_client.SentMessages, m => m.Text.Contains("Failed to save the photo."));
+    }
+
+    [Fact]
+    public async Task Webhook_PhotoAfterRestartLandsInChosenAlbum()
+    {
+        await CreateService().Webhook(TextUpdate("/shoot keep"));
+
+        await CreateService().Webhook(PhotoUpdate("photo-1"));
+
+        Assert.Single(FilesIn("keep"));
+        Assert.Empty(FilesIn("default"));
+    }
+
+    private sealed class ThrowingSaveInterceptor : SaveChangesInterceptor
+    {
+        public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default) =>
+            throw new InvalidOperationException("simulated database failure");
     }
 
     private sealed class FakeTelegramClient : ITelegramClient

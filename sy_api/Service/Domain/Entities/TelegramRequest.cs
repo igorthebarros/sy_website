@@ -50,6 +50,9 @@ namespace Service.Domain.Entities
         [JsonPropertyName("file_id")]
         public string FileId { get; set; } = string.Empty;
 
+        [JsonPropertyName("file_unique_id")]
+        public string FileUniqueId { get; set; } = string.Empty;
+
         [JsonPropertyName("width")]
         public int Width { get; set; }
 
@@ -62,8 +65,14 @@ namespace Service.Domain.Entities
         [JsonPropertyName("file_id")]
         public string FileId { get; set; } = string.Empty;
 
+        [JsonPropertyName("file_unique_id")]
+        public string FileUniqueId { get; set; } = string.Empty;
+
         [JsonPropertyName("file_name")]
         public string FileName { get; set; } = string.Empty;
+
+        [JsonPropertyName("mime_type")]
+        public string? MimeType { get; set; }
     }
 
     public class TelegramFileResponse
