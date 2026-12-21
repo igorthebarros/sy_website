@@ -13,4 +13,21 @@ public class AlbumNamesTests
     {
         Assert.Equal(expectedAlbumName, AlbumNames.Sanitize(albumName));
     }
+
+    [Fact]
+    public void Sanitize_CapsVeryLongNames()
+    {
+        var sanitized = AlbumNames.Sanitize(new string('a', 300));
+
+        Assert.Equal(AlbumNames.MaxLength, sanitized.Length);
+        Assert.True(AlbumNames.MaxLength <= 100);
+    }
+
+    [Fact]
+    public void Sanitize_DoesNotEndWithASeparatorAfterCapping()
+    {
+        var sanitized = AlbumNames.Sanitize(new string('a', AlbumNames.MaxLength - 1) + "/bbb");
+
+        Assert.False(sanitized.EndsWith('-') || sanitized.EndsWith('.') || sanitized.EndsWith(' '), sanitized);
+    }
 }

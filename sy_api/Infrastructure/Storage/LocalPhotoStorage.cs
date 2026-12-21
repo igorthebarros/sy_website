@@ -23,19 +23,40 @@ namespace Infrastructure.Storage
             var fullPath = ResolvePath(key);
             Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
 
-            await using var file = new FileStream(fullPath, FileMode.Create, FileAccess.Write, FileShare.None);
-            await content.CopyToAsync(file, ct);
+            // Write to a temporary file and move it into place, so a failure half-way
+            // (disk full, cancelled request) never leaves a truncated image under the key.
+            var tempPath = $"{fullPath}.{Guid.NewGuid():N}.tmp";
+            try
+            {
+                await using (var file = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                {
+                    await content.CopyToAsync(file, ct);
+                }
+
+                File.Move(tempPath, fullPath, overwrite: true);
+            }
+            catch
+            {
+                TryDeleteTemp(tempPath);
+                throw;
+            }
         }
 
         public Task<Stream?> OpenReadAsync(string key, CancellationToken ct = default)
         {
             var fullPath = ResolvePath(key);
 
-            Stream? stream = File.Exists(fullPath)
-                ? new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true)
-                : null;
-
-            return Task.FromResult(stream);
+            // Open directly instead of checking File.Exists first: the file may be removed
+            // between the check and the open, which must still mean "missing", not an error.
+            try
+            {
+                Stream stream = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true);
+                return Task.FromResult<Stream?>(stream);
+            }
+            catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException)
+            {
+                return Task.FromResult<Stream?>(null);
+            }
         }
 
         public Task DeleteAsync(string key, CancellationToken ct = default)
@@ -48,6 +69,18 @@ namespace Infrastructure.Storage
             }
 
             return Task.CompletedTask;
+        }
+
+        private static void TryDeleteTemp(string tempPath)
+        {
+            try
+            {
+                File.Delete(tempPath);
+            }
+            catch (IOException)
+            {
+                // Best effort: a stray .tmp file is never served (keys never end in .tmp).
+            }
         }
 
         private string ResolvePath(string key)

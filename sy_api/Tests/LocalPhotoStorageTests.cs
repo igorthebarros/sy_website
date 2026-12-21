@@ -53,6 +53,62 @@ public class LocalPhotoStorageTests : IDisposable
     }
 
     [Fact]
+    public async Task BackslashTraversal_IsRejectedOnWindows_AndStaysInsideRootElsewhere()
+    {
+        const string key = "..\\escape.jpg";
+
+        if (OperatingSystem.IsWindows())
+        {
+            await Assert.ThrowsAsync<ArgumentException>(
+                () => _storage.SaveAsync(key, new MemoryStream(new byte[] { 9 })));
+        }
+        else
+        {
+            // On Linux/macOS a backslash is an ordinary file-name character: the file stays in the root.
+            await _storage.SaveAsync(key, new MemoryStream(new byte[] { 9 }));
+            Assert.True(File.Exists(Path.Combine(_root, key)));
+        }
+
+        Assert.False(File.Exists(Path.GetFullPath(Path.Combine(_root, "..", "escape.jpg"))));
+    }
+
+    [Fact]
+    public async Task FailedSave_LeavesNoPartialFile()
+    {
+        await Assert.ThrowsAsync<IOException>(
+            () => _storage.SaveAsync("album/partial.jpg", new FailingStream(bytesBeforeFailure: 4096)));
+
+        Assert.Null(await _storage.OpenReadAsync("album/partial.jpg"));
+        var albumDir = Path.Combine(_root, "album");
+        Assert.True(!Directory.Exists(albumDir) || Directory.GetFiles(albumDir).Length == 0);
+    }
+
+    /// <summary>Returns some bytes, then fails like a disk-full or network error.</summary>
+    private sealed class FailingStream(int bytesBeforeFailure) : Stream
+    {
+        private int _remaining = bytesBeforeFailure;
+
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            if (_remaining <= 0) throw new IOException("simulated failure mid-write");
+            var n = Math.Min(count, _remaining);
+            Array.Fill(buffer, (byte)7, offset, n);
+            _remaining -= n;
+            return n;
+        }
+
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => 0; set => throw new NotSupportedException(); }
+        public override void Flush() { }
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+    }
+
+    [Fact]
     public async Task Delete_RemovesFile_AndIgnoresMissing()
     {
         await _storage.SaveAsync("album/a.jpg", new MemoryStream(new byte[] { 1 }));
@@ -65,7 +121,6 @@ public class LocalPhotoStorageTests : IDisposable
 
     [Theory]
     [InlineData("../escape.jpg")]
-    [InlineData("..\\escape.jpg")]
     [InlineData("album/../../escape.jpg")]
     [InlineData(AbsoluteKeyMarker)]
     public async Task RejectsKeysOutsideRoot(string key)

@@ -12,8 +12,12 @@ namespace Infrastructure.Persistence
         {
             var dataSource = new SqliteConnectionStringBuilder(connectionString).DataSource;
 
+            // In-memory databases, URI file names ("file:...") and |DataDirectory| placeholders are not
+            // plain paths; SQLite resolves them itself, so leave their folders alone.
             if (string.IsNullOrWhiteSpace(dataSource) ||
-                dataSource.Equals(":memory:", StringComparison.OrdinalIgnoreCase))
+                dataSource.Equals(":memory:", StringComparison.OrdinalIgnoreCase) ||
+                dataSource.StartsWith("file:", StringComparison.OrdinalIgnoreCase) ||
+                dataSource.Contains("|DataDirectory|", StringComparison.OrdinalIgnoreCase))
             {
                 return;
             }
