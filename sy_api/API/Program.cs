@@ -51,7 +51,7 @@ if (string.IsNullOrWhiteSpace(photoStorageRoot))
 }
 
 builder.Services.AddSingleton<IPhotoStorage>(new LocalPhotoStorage(photoStorageRoot));
-builder.Services.AddSingleton<IPhotoProcessor, ImageSharpPhotoProcessor>();
+builder.Services.AddSingleton<IPhotoProcessor, SkiaPhotoProcessor>();
 
 var allowedOrigins = builder.Configuration
     .GetSection("Cors:AllowedOrigins")

@@ -828,12 +828,14 @@ Since Wave 3 every upload is also recorded in the SQLite database (`Photoshoot`,
 - Telegram re-delivers an update when the webhook times out or fails. A file whose `file_unique_id` is already recorded **in the active album** is not downloaded again; the bot still replies with the success message. The same photo can still be added to another album after a new `/shoot`.
 - If recording the photo in the database fails, the stored file is deleted and the bot replies with the failure message. Database errors during `/shoot` are answered with `⚠️ Failed to set the album. Please try again.` instead of failing the webhook.
 
-Since Wave 4 **originals are never stored**. Each upload is processed (ImageSharp 3.2.1, `Infrastructure/Imaging`) into two JPEGs:
+Since Wave 4 **originals are never stored**. Each upload is processed (SkiaSharp 3.119.4, MIT license, `Infrastructure/Imaging/SkiaPhotoProcessor.cs`) into two JPEGs:
 
 - **display**: `{album}/{guid}.jpg`, longest side ≤ 2048 px, quality 85. Used for zoom.
 - **thumbnail**: `{album}/{guid}_thumb.jpg`, longest side ≤ 600 px, quality 80. Used for covers and grids.
 
 Both are auto-oriented. EXIF (including **GPS**), IPTC and XMP are removed, and the ICC colour profile is kept. Images are never upscaled, transparency is flattened onto white, and inputs over 100 megapixels are rejected. PNG and WEBP documents become JPEG.
+
+JPEGs are decoded at the smallest scale (1/2, 1/4 or 1/8) that still covers 2048 px, and only the first frame of animated images is read. A 45 MP original peaks at about 80 MB of memory. The Linux native library (`SkiaSharp.NativeAssets.Linux.NoDependencies`) is included for Docker hosting.
 
 Telegram bots cannot download files over **20 MB**. Larger documents are answered with `⚠️ File too large for the bot (max 20 MB). Please export a smaller version.` without downloading. If the image cannot be processed, the bot replies with the failure message and nothing is stored.
 

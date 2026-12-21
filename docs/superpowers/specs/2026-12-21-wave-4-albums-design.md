@@ -44,7 +44,8 @@ The user decided that the site **must not serve original photos**: originals are
 ## Constraints
 
 - Backend layering stays `API → Service → Infrastructure`. Image processing lives in **Infrastructure** behind an interface, so Service and tests stay independent of the library.
-- **Image library: `SixLabors.ImageSharp` pinned to 3.1.x (3.1.12).**
+- **Image library (updated during implementation): `SkiaSharp` 3.119.4, MIT license.** ImageSharp 3.1.12 had known advisories, and 3.2.x requires a Six Labors license key to build in Release. The user chose SkiaSharp, the fallback named below. Original text:
+- ~~**Image library: `SixLabors.ImageSharp` pinned to 3.1.x (3.1.12).**~~
   - Its Six Labors Split License is free for organisations under US$1M annual revenue. We verified this for 3.1.x.
   - We did **not** verify the 4.x terms, so do not upgrade to 4.x without re-checking the license.
   - Fallback if the license is unacceptable: SkiaSharp (MIT).

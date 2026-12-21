@@ -7,10 +7,7 @@ using Infrastructure.Telegram;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Formats.Jpeg;
-using SixLabors.ImageSharp.Formats.Png;
-using SixLabors.ImageSharp.PixelFormats;
+using SkiaSharp;
 using Service.Domain.Entities;
 using Service.Services;
 
@@ -61,7 +58,7 @@ public class TelegramServiceTests : IDisposable
             new AlbumStore(storeContext ?? _db.CreateContext()),
             serviceContext ?? _db.CreateContext(),
             storage ?? new LocalPhotoStorage(_storagePath),
-            processor ?? new ImageSharpPhotoProcessor(),
+            processor ?? new SkiaPhotoProcessor(),
             config);
     }
 
@@ -121,19 +118,10 @@ public class TelegramServiceTests : IDisposable
     private string[] FilesIn(string album) =>
         AllFilesIn(album).Where(f => !f.EndsWith("_thumb.jpg", StringComparison.Ordinal)).ToArray();
 
-    private static byte[] ImageBytes(int width, int height, bool png = false)
-    {
-        using var image = new Image<Rgba32>(width, height, new Rgba32(200, 150, 100));
-        using var output = new MemoryStream();
-        if (png) image.Save(output, new PngEncoder()); else image.Save(output, new JpegEncoder());
-        return output.ToArray();
-    }
+    private static byte[] ImageBytes(int width, int height, bool png = false) =>
+        png ? TestImages.Png(width, height) : TestImages.Jpeg(width, height);
 
-    private static Size ImageSize(string path)
-    {
-        var info = Image.Identify(path);
-        return new Size(info.Width, info.Height);
-    }
+    private static SKSizeI ImageSize(string path) => TestImages.Size(File.ReadAllBytes(path));
 
     private List<Photo> PhotoRows()
     {
@@ -191,8 +179,8 @@ public class TelegramServiceTests : IDisposable
 
         var fileA = Assert.Single(FilesIn("album-a"));
         var fileB = Assert.Single(FilesIn("album-b"));
-        Assert.Equal(new Size(50, 40), ImageSize(fileA));
-        Assert.Equal(new Size(50, 40), ImageSize(fileB));
+        Assert.Equal(new SKSizeI(50, 40), ImageSize(fileA));
+        Assert.Equal(new SKSizeI(50, 40), ImageSize(fileB));
         Assert.Equal(2, _client.SentMessages.Count(m => m.Text.Contains("Photo saved.")));
     }
 
@@ -314,7 +302,7 @@ public class TelegramServiceTests : IDisposable
         var row = Assert.Single(PhotoRows());
         Assert.EndsWith(".jpg", row.StorageKey);
         Assert.Equal("image/jpeg", row.ContentType);
-        Assert.IsType<JpegFormat>(Image.DetectFormat(File.ReadAllBytes(Path.Combine(_storagePath, row.StorageKey))));
+        Assert.True(TestImages.IsJpeg(File.ReadAllBytes(Path.Combine(_storagePath, row.StorageKey))));
     }
 
     [Fact]

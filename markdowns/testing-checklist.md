@@ -13,8 +13,8 @@ Update it every time a PR is merged so the team always knows what is tested, wha
 ### Verified by execution
 
 - Backend build: PASS (`dotnet build sy_api/sy_api.slnx`, 0 errors).
-- Backend unit tests: PASS (`dotnet test sy_api/Tests/Tests.csproj`) with **93** passed tests after Wave 4 (74 after Wave 3 + 19 new; see the Wave 4 table below).
-- Frontend unit tests: PASS (`npm test` in `sy_website`, Vitest) with **23** passed tests in 6 files.
+- Backend unit tests: PASS (`dotnet test sy_api/Tests/Tests.csproj`) with **98** passed tests after Wave 4 (74 after Wave 3 + 24 new; see the Wave 4 table below). Release build and `dotnet publish -c Release`: PASS.
+- Frontend unit tests: PASS (`npm test` in `sy_website`, Vitest) with **27** passed tests in 6 files.
 - Frontend type check: PASS (`npx tsc -p tsconfig.app.json --noEmit`); lint: PASS (`npm run lint`, 0 problems).
 - API runtime smoke (Development): PASS (`GET /swagger/v1/swagger.json` returned 200).
 - Telegram webhook smoke: PASS (`POST /api/telegram/webhook` without the secret header, or with a wrong one, returned 401).
@@ -64,7 +64,7 @@ Unit and controller tests on in-memory SQLite (the real migrations are applied) 
 
 | Area | Tests |
 |---|---|
-| Photo processing: max sizes, panorama aspect, no upscale, EXIF orientation, EXIF/GPS/XMP removed and ICC kept, transparent PNG → white JPEG, garbage rejected, pixel limit | `ImageSharpPhotoProcessorTests` (8) |
+| Photo processing: max sizes, panorama aspect, no upscale, EXIF orientation, EXIF/GPS/XMP removed and ICC kept, transparent PNG → white JPEG, garbage rejected, pixel limit | `SkiaPhotoProcessorTests` (13; also rotation direction and reduced-scale JPEG decoding) |
 | Telegram: only display + `_thumb` stored (no original), PNG document stored as JPEG, processing failure, >20 MB document rejected without `getFile`, DB failure removes both files | `TelegramServiceTests` (+4 new, harness uses real JPEG bytes), `TelegramRequestTests` (+1) |
 | API: thumbnail endpoint (with legacy fallback and 404), cover URL is the thumbnail, `thumbnailUrl`/`width`/`height` in photo DTOs | `AlbumQueryServiceTests` (+3), `AlbumApiControllerTests` (+4) |
 | Frontend service: URL joining with trailing slash, prefixing, 404 → null, errors | `AlbumService.test.ts` (5) |
@@ -145,4 +145,4 @@ Add one line per merged PR:
 - 2026-12-21 - PR #10 (`wave-2-finish`) squash-merged to `main`: webhook secret uses constant-time compare and returns 401; `TelegramService` depends on `ITelegramClient`; 17 new Telegram tests; backend build + 28 tests + API smoke re-run.
 - 2026-12-21 - `wave-3-persistence` (not yet merged): SQLite/EF Core album schema, DB-backed active album, Telegram uploads recorded with dedup and cleanup, public album API; backend build + 67 tests + API smoke re-run; final-review fixes: concurrent duplicate reply, UTC timestamps, DB folder creation.
 - 2026-12-21 - `wave-3-persistence` PR #11 review fixes: /shoot, duplicate check and cleanup failures reply instead of returning 500; duplicates checked per album; accent-aware album names; photo removal documented; 74 tests.
-- 2026-12-21 - `wave-4-albums` (not yet merged): optimized photo variants (display/thumbnail, metadata stripped, originals discarded), thumbnail API, albums on the site (home section, `/albums`, `/albums/:id`), frontend tests; backend 93 tests, frontend 23 tests, build, lint and runtime smoke.
+- 2026-12-21 - `wave-4-albums` (not yet merged): optimized photo variants (display/thumbnail, metadata stripped, originals discarded), thumbnail API, albums on the site (home section, `/albums`, `/albums/:id`), frontend tests; backend 98 tests, frontend 27 tests, build, lint and runtime smoke; final-review fixes: SkiaSharp instead of ImageSharp (Release build needed a license key), reduced-scale decoding (45 MP peak 80 MB), scroll fixes, proportional album grid.

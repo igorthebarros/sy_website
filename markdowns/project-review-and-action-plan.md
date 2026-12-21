@@ -239,7 +239,7 @@ Frontend:
 
 > Design: `docs/superpowers/specs/2026-12-21-wave-4-albums-design.md` · Plan: `docs/superpowers/plans/2026-12-21-wave-4-albums.md` · Research: `markdowns/photographer-website-conversion-research.md` · Content questions: `markdowns/open-questions-photographer.md`
 
-- [x] **(Added) Optimized photos:** uploads become a 2048 px display JPEG (q85) and a 600 px thumbnail (q80). They are auto-oriented, with EXIF, GPS, IPTC and XMP stripped and ICC kept. The original is never stored. ImageSharp 3.2.1.
+- [x] **(Added) Optimized photos:** uploads become a 2048 px display JPEG (q85) and a 600 px thumbnail (q80). They are auto-oriented, with EXIF, GPS, IPTC and XMP stripped and ICC kept. The original is never stored. SkiaSharp 3.119.4 (MIT). Decoding is reduced-scale, so a 45 MP original peaks at about 80 MB.
 - [x] **(Added) API:** `GET /api/photos/{id}/thumbnail`. Photos carry `thumbnailUrl`, `width` and `height`, and the album cover is the thumbnail. Documents over Telegram's 20 MB bot limit get a specific reply.
 - [x] Add `Album`/`AlbumPhoto` TS models and an `AlbumService` calling the Wave 3 endpoints.
 - [x] Activate `react-router-dom`: home, `/albums` (grid of albums), `/albums/:id` (photo grid + `react-photo-view` zoom + WhatsApp call to action).
