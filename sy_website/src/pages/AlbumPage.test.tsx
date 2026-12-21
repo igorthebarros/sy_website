@@ -132,4 +132,14 @@ describe("AlbumPage", () => {
     expect(button.tagName).toBe("BUTTON");
     expect(button).toContainElement(screen.getByRole("img", { name: "Foto 1 do Álbum 12" }));
   });
+
+  it("shows the photos without waiting for the album list", async () => {
+    getAlbumPhotosMock.mockResolvedValue([photo(5)]);
+    vi.mocked(getAlbums).mockReturnValue(new Promise(() => {})); // never settles
+
+    renderAt("/albums/12");
+
+    expect(await screen.findByRole("img", { name: "Foto 1 do Álbum 12" })).toBeInTheDocument();
+    expect(screen.getByText("1 foto")).toBeInTheDocument();
+  });
 });

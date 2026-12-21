@@ -13,8 +13,8 @@ Update it every time a PR is merged so the team always knows what is tested, wha
 ### Verified by execution
 
 - Backend build: PASS (`dotnet build sy_api/sy_api.slnx`, 0 errors).
-- Backend unit tests: PASS (`dotnet test sy_api/Tests/Tests.csproj`) with **111** passed tests (98 after Wave 4 + 13 from the minor follow-ups). Release build and `dotnet publish -c Release`: PASS.
-- Frontend unit tests: PASS (`npm test` in `sy_website`, Vitest) with **39** passed tests in 6 files. `npm audit`: 0 vulnerabilities (dev tools included).
+- Backend unit tests: PASS (`dotnet test sy_api/Tests/Tests.csproj`) with **112** passed tests (98 after Wave 4 + 14 from the minor follow-ups). Release build and `dotnet publish -c Release`: PASS.
+- Frontend unit tests: PASS (`npm test` in `sy_website`, Vitest) with **40** passed tests in 6 files. `npm audit`: 0 vulnerabilities (dev tools included).
 - Frontend type check: PASS (`npx tsc -p tsconfig.app.json --noEmit`); lint: PASS (`npm run lint`, 0 problems).
 - API runtime smoke (Development): PASS (`GET /swagger/v1/swagger.json` returned 200).
 - Telegram webhook smoke: PASS (`POST /api/telegram/webhook` without the secret header, or with a wrong one, returned 401).

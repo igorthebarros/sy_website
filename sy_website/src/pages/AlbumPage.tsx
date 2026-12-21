@@ -10,7 +10,7 @@ import "./Pages.css";
 
 type State =
   | { status: "loading" }
-  | { status: "loaded"; photos: AlbumPhoto[]; createdAt: string | null }
+  | { status: "loaded"; photos: AlbumPhoto[] }
   | { status: "not-found" }
   | { status: "error" };
 
@@ -28,6 +28,10 @@ export default function AlbumPage() {
   const [result, setResult] = useState<{ albumId: number; state: State } | null>(null);
   const state: State =
     result !== null && result.albumId === albumId ? result.state : { status: "loading" };
+  // The album date comes from the album list (same date as the card) and arrives on its own,
+  // so a slow list never holds back the photos.
+  const [date, setDate] = useState<{ albumId: number; createdAt: string | null } | null>(null);
+  const createdAt = date !== null && date.albumId === albumId ? date.createdAt : null;
 
   useEffect(() => {
     if (albumId === null) {
@@ -37,18 +41,22 @@ export default function AlbumPage() {
     document.title = `Álbum ${albumId} — Syella Pinheiro`;
     let active = true;
 
-    // The album list gives the same date the album card shows; the page still works without it.
-    const albumDate = Promise.resolve()
+    Promise.resolve()
       .then(() => getAlbums())
-      .then((albums) => albums.find((album) => album.id === albumId)?.createdAt ?? null)
-      .catch(() => null);
+      .then((albums) => {
+        if (!active) return;
+        setDate({ albumId, createdAt: albums.find((album) => album.id === albumId)?.createdAt ?? null });
+      })
+      .catch(() => {
+        // The page works without the date.
+      });
 
-    Promise.all([getAlbumPhotos(albumId), albumDate])
-      .then(([photos, createdAt]) => {
+    getAlbumPhotos(albumId)
+      .then((photos) => {
         if (!active) return;
         setResult({
           albumId,
-          state: photos === null ? { status: "not-found" } : { status: "loaded", photos, createdAt },
+          state: photos === null ? { status: "not-found" } : { status: "loaded", photos },
         });
       })
       .catch((error: unknown) => {
@@ -93,7 +101,7 @@ export default function AlbumPage() {
         <>
           {state.photos.length > 0 && (
             <p className="page-subtitle">
-              {state.createdAt && <>{formatAlbumDate(state.createdAt)} • </>}
+              {createdAt && <>{formatAlbumDate(createdAt)} • </>}
               {formatPhotoCount(state.photos.length)}
             </p>
           )}

@@ -11,7 +11,10 @@ namespace Service.Services
         public const int MaxLength = 100;
 
         /// <summary>Turns a <c>/shoot</c> argument into a safe single folder name.</summary>
-        public static string Sanitize(string? albumName)
+        /// <param name="capLength">
+        /// False only to recognise albums stored before names were capped at <see cref="MaxLength"/>.
+        /// </param>
+        public static string Sanitize(string? albumName, bool capLength = true)
         {
             if (string.IsNullOrWhiteSpace(albumName))
             {
@@ -33,7 +36,7 @@ namespace Service.Services
 
             sanitizedAlbumName = Regex.Replace(sanitizedAlbumName, "-{2,}", "-");
 
-            if (sanitizedAlbumName.Length > MaxLength)
+            if (capLength && sanitizedAlbumName.Length > MaxLength)
             {
                 sanitizedAlbumName = sanitizedAlbumName[..MaxLength].TrimEnd('-', '.', ' ');
             }

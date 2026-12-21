@@ -23,7 +23,13 @@ namespace Service.Services
 
         public async Task<Photoshoot> SetActiveAlbumAsync(string chatId, string albumName, CancellationToken ct = default)
         {
-            var album = await GetOrCreateAlbumAsync(AlbumNames.Sanitize(albumName), ct);
+            var name = AlbumNames.Sanitize(albumName);
+
+            // Albums created before names were capped keep their full name: reuse such an album
+            // instead of creating a second one under the shortened name.
+            var uncapped = AlbumNames.Sanitize(albumName, capLength: false);
+            var album = (uncapped != name ? await FindAlbumAsync(uncapped, ct) : null)
+                ?? await GetOrCreateAlbumAsync(name, ct);
 
             var chat = await _db.ChatAlbums.FindAsync(new object[] { chatId }, ct);
             if (chat is null)
@@ -49,10 +55,15 @@ namespace Service.Services
             return album ?? await GetOrCreateAlbumAsync(AlbumNames.Default, ct);
         }
 
-        private async Task<Photoshoot> GetOrCreateAlbumAsync(string name, CancellationToken ct)
+        private Task<Photoshoot?> FindAlbumAsync(string name, CancellationToken ct)
         {
             var key = Photoshoot.NormalizeKey(name);
-            var album = await _db.Photoshoots.FirstOrDefaultAsync(a => a.NormalizedName == key, ct);
+            return _db.Photoshoots.FirstOrDefaultAsync(a => a.NormalizedName == key, ct);
+        }
+
+        private async Task<Photoshoot> GetOrCreateAlbumAsync(string name, CancellationToken ct)
+        {
+            var album = await FindAlbumAsync(name, ct);
             if (album is not null)
             {
                 return album;
