@@ -25,7 +25,7 @@ namespace API.Controllers
                 var albums = await _albums.GetPublicAlbumsAsync(ct);
 
                 return Ok(albums
-                    .Select(a => new AlbumDto(a.Id, a.CreatedAt, a.PhotoCount, PhotoUrls.Content(a.CoverPhotoId)))
+                    .Select(a => new AlbumDto(a.Id, a.CreatedAt, a.PhotoCount, PhotoUrls.Thumbnail(a.CoverPhotoId)))
                     .ToList());
             }
             catch (Exception ex)
@@ -48,7 +48,7 @@ namespace API.Controllers
                 }
 
                 return Ok(photos
-                    .Select(p => new PhotoDto(p.Id, PhotoUrls.Content(p.Id), p.UploadedAt))
+                    .Select(p => new PhotoDto(p.Id, PhotoUrls.Content(p.Id), PhotoUrls.Thumbnail(p.Id), p.Width, p.Height, p.UploadedAt))
                     .ToList());
             }
             catch (Exception ex)

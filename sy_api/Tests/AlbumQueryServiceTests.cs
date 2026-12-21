@@ -29,6 +29,9 @@ public sealed class SeededAlbums : IDisposable
         DefaultPhoto = NewPhoto(Default, "default/d.jpg", now.AddDays(-2));
         OlderSecond = NewPhoto(Older, "older/2.png", now.AddHours(-20), "image/png");
         OlderFirst = NewPhoto(Older, "older/1.jpg", now.AddHours(-23));
+        OlderFirst.ThumbnailKey = "older/1_thumb.jpg";
+        OlderFirst.Width = 2048;
+        OlderFirst.Height = 1365;
         NewerPhoto = NewPhoto(Newer, "newer/1.jpg", now);
 
         context.Photoshoots.AddRange(Default, Empty, Older, Newer);
@@ -100,5 +103,27 @@ public class AlbumQueryServiceTests : IDisposable
         var file = await NewService().GetPublicPhotoFileAsync(_seed.OlderSecond.Id);
 
         Assert.Equal(new PhotoFile("older/2.png", "image/png"), file);
+    }
+
+    [Fact]
+    public async Task GetPublicPhotoThumbnailFile_UsesThumbnailKey()
+    {
+        var file = await NewService().GetPublicPhotoThumbnailFileAsync(_seed.OlderFirst.Id);
+
+        Assert.Equal(new PhotoFile("older/1_thumb.jpg", "image/jpeg"), file);
+    }
+
+    [Fact]
+    public async Task GetPublicPhotoThumbnailFile_FallsBackToDisplayForLegacyRows()
+    {
+        var file = await NewService().GetPublicPhotoThumbnailFileAsync(_seed.OlderSecond.Id);
+
+        Assert.Equal(new PhotoFile("older/2.png", "image/png"), file);
+    }
+
+    [Fact]
+    public async Task GetPublicPhotoThumbnailFile_ReturnsNullForDefaultAlbum()
+    {
+        Assert.Null(await NewService().GetPublicPhotoThumbnailFileAsync(_seed.DefaultPhoto.Id));
     }
 }
