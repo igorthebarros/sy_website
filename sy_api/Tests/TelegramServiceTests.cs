@@ -1,11 +1,13 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using Infrastructure.Imaging;
 using Infrastructure.Persistence;
 using Infrastructure.Storage;
 using Infrastructure.Telegram;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
+using SkiaSharp;
 using Service.Domain.Entities;
 using Service.Services;
 
@@ -39,7 +41,8 @@ public class TelegramServiceTests : IDisposable
         string? allowedUserId = "111222333",
         SyDbContext? serviceContext = null,
         SyDbContext? storeContext = null,
-        IPhotoStorage? storage = null)
+        IPhotoStorage? storage = null,
+        IPhotoProcessor? processor = null)
     {
         var config = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
@@ -55,6 +58,7 @@ public class TelegramServiceTests : IDisposable
             new AlbumStore(storeContext ?? _db.CreateContext()),
             serviceContext ?? _db.CreateContext(),
             storage ?? new LocalPhotoStorage(_storagePath),
+            processor ?? new SkiaPhotoProcessor(),
             config);
     }
 
@@ -104,10 +108,20 @@ public class TelegramServiceTests : IDisposable
             },
         };
 
-    private string[] FilesIn(string album) =>
+    /// <summary>Every file stored for the album (display variants and thumbnails).</summary>
+    private string[] AllFilesIn(string album) =>
         Directory.Exists(Path.Combine(_storagePath, album))
             ? Directory.GetFiles(Path.Combine(_storagePath, album))
             : Array.Empty<string>();
+
+    /// <summary>Display variants only: one per stored photo.</summary>
+    private string[] FilesIn(string album) =>
+        AllFilesIn(album).Where(f => !f.EndsWith("_thumb.jpg", StringComparison.Ordinal)).ToArray();
+
+    private static byte[] ImageBytes(int width, int height, bool png = false) =>
+        png ? TestImages.Png(width, height) : TestImages.Jpeg(width, height);
+
+    private static SKSizeI ImageSize(string path) => TestImages.Size(File.ReadAllBytes(path));
 
     private List<Photo> PhotoRows()
     {
@@ -165,8 +179,8 @@ public class TelegramServiceTests : IDisposable
 
         var fileA = Assert.Single(FilesIn("album-a"));
         var fileB = Assert.Single(FilesIn("album-b"));
-        Assert.Equal("bytes:photos/photo-a.jpg", File.ReadAllText(fileA));
-        Assert.Equal("bytes:photos/photo-b.jpg", File.ReadAllText(fileB));
+        Assert.Equal(new SKSizeI(50, 40), ImageSize(fileA));
+        Assert.Equal(new SKSizeI(50, 40), ImageSize(fileB));
         Assert.Equal(2, _client.SentMessages.Count(m => m.Text.Contains("Photo saved.")));
     }
 
@@ -229,7 +243,7 @@ public class TelegramServiceTests : IDisposable
 
         await service.Webhook(PhotoUpdate("broken"));
 
-        Assert.Empty(FilesIn("default"));
+        Assert.Empty(AllFilesIn("default"));
         Assert.Empty(PhotoRows());
         Assert.Contains(_client.SentMessages, m => m.Text.Contains("Failed to save the photo."));
     }
@@ -278,15 +292,59 @@ public class TelegramServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task Webhook_PngDocumentStoredWithPngExtension()
+    public async Task Webhook_PngDocumentIsStoredAsJpeg()
     {
         var service = CreateService();
+        _client.DownloadBytes = ImageBytes(30, 20, png: true);
 
         await service.Webhook(DocumentUpdate("doc-1", "picture.png", "image/png"));
 
         var row = Assert.Single(PhotoRows());
-        Assert.EndsWith(".png", row.StorageKey);
-        Assert.Equal("image/png", row.ContentType);
+        Assert.EndsWith(".jpg", row.StorageKey);
+        Assert.Equal("image/jpeg", row.ContentType);
+        Assert.True(TestImages.IsJpeg(File.ReadAllBytes(Path.Combine(_storagePath, row.StorageKey))));
+    }
+
+    [Fact]
+    public async Task Webhook_PhotoStoresDisplayAndThumbnailOnly()
+    {
+        await CreateService().Webhook(TextUpdate("/shoot a"));
+        await CreateService().Webhook(PhotoUpdate("photo-1"));
+
+        var names = AllFilesIn("a").Select(Path.GetFileName).OrderBy(n => n.Length).ToArray();
+        Assert.Equal(2, names.Length);
+        Assert.Matches(new Regex("^[0-9a-f]{32}\\.jpg$"), names[0]);
+        Assert.Matches(new Regex("^[0-9a-f]{32}_thumb\\.jpg$"), names[1]);
+        var row = Assert.Single(PhotoRows());
+        Assert.EndsWith("_thumb.jpg", row.ThumbnailKey);
+        Assert.Equal(50, row.Width);
+        Assert.Equal(40, row.Height);
+        Assert.Equal(new FileInfo(Path.Combine(_storagePath, row.StorageKey)).Length, row.SizeBytes);
+    }
+
+    [Fact]
+    public async Task Webhook_ProcessingFailureRepliesFailureAndStoresNothing()
+    {
+        await CreateService(processor: new ThrowingProcessor()).Webhook(PhotoUpdate("photo-1"));
+
+        Assert.Empty(AllFilesIn("default"));
+        Assert.Empty(PhotoRows());
+        Assert.Contains(_client.SentMessages, m => m.Text.Contains("Failed to save the photo."));
+    }
+
+    [Theory]
+    [InlineData(20L * 1024 * 1024 + 1)]
+    public async Task Webhook_DocumentOverTelegramLimitIsRejected(long size)
+    {
+        var update = DocumentUpdate("doc-big", "big.jpg");
+        update.Message!.Document!.FileSize = size;
+
+        await CreateService().Webhook(update);
+
+        var reply = Assert.Single(_client.SentMessages);
+        Assert.Equal("⚠️ File too large for the bot (max 20 MB). Please export a smaller version.", reply.Text);
+        Assert.DoesNotContain(_client.Calls, c => c.Contains("getFile"));
+        Assert.Empty(PhotoRows());
     }
 
     [Fact]
@@ -309,7 +367,8 @@ public class TelegramServiceTests : IDisposable
 
         await CreateService(serviceContext: failingContext).Webhook(PhotoUpdate("photo-1"));
 
-        Assert.Empty(FilesIn("failing"));
+        Assert.Empty(AllFilesIn("failing"));
+        Assert.DoesNotContain(AllFilesIn("failing"), f => f.EndsWith("_thumb.jpg"));
         Assert.Empty(PhotoRows());
         Assert.Contains(_client.SentMessages, m => m.Text.Contains("Failed to save the photo."));
     }
@@ -322,7 +381,7 @@ public class TelegramServiceTests : IDisposable
         await CreateService().Webhook(PhotoUpdate("photo-1"));
 
         Assert.Single(FilesIn("keep"));
-        Assert.Empty(FilesIn("default"));
+        Assert.Empty(AllFilesIn("default"));
     }
 
     [Fact]
@@ -351,7 +410,7 @@ public class TelegramServiceTests : IDisposable
         await CreateService().Webhook(PhotoUpdate("photo-1"));
 
         Assert.Single(PhotoRows());
-        Assert.Empty(FilesIn("default"));
+        Assert.Empty(AllFilesIn("default"));
         var reply = Assert.Single(_client.SentMessages);
         Assert.Contains("Photo saved.", reply.Text);
     }
@@ -374,7 +433,7 @@ public class TelegramServiceTests : IDisposable
 
         await CreateService(serviceContext: failingReads).Webhook(PhotoUpdate("photo-1"));
 
-        Assert.Empty(FilesIn("default"));
+        Assert.Empty(AllFilesIn("default"));
         Assert.Contains(_client.SentMessages, m => m.Text.Contains("Failed to save the photo."));
     }
 
@@ -428,6 +487,11 @@ public class TelegramServiceTests : IDisposable
             throw new IOException("simulated locked file");
     }
 
+    private sealed class ThrowingProcessor : IPhotoProcessor
+    {
+        public ProcessedPhoto Process(byte[] input) => throw new PhotoProcessingException("simulated processing failure");
+    }
+
     private sealed class ThrowingSaveInterceptor : SaveChangesInterceptor
     {
         public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
@@ -441,6 +505,7 @@ public class TelegramServiceTests : IDisposable
         public List<(string ChatId, string Text)> SentMessages { get; } = new();
         public bool FailDownloads { get; set; }
         public Action? OnDownload { get; set; }
+        public byte[] DownloadBytes { get; set; } = ImageBytes(50, 40);
 
         public Task<string> GetStringAsync(string url)
         {
@@ -459,8 +524,7 @@ public class TelegramServiceTests : IDisposable
         {
             Calls.Add(url);
             OnDownload?.Invoke();
-            var filePath = url[(url.IndexOf("test-token/", StringComparison.Ordinal) + "test-token/".Length)..];
-            return Task.FromResult(Encoding.UTF8.GetBytes("bytes:" + filePath));
+            return Task.FromResult(DownloadBytes);
         }
 
         public async Task PostAsync(string url, HttpContent content)

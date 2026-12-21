@@ -23,11 +23,19 @@ namespace API.Controllers
         }
 
         [HttpGet("{id:int}/content")]
-        public async Task<IActionResult> GetPhotoContent(int id, CancellationToken ct)
+        public Task<IActionResult> GetPhotoContent(int id, CancellationToken ct) =>
+            ServeAsync(id, _albums.GetPublicPhotoFileAsync, ct);
+
+        [HttpGet("{id:int}/thumbnail")]
+        public Task<IActionResult> GetPhotoThumbnail(int id, CancellationToken ct) =>
+            ServeAsync(id, _albums.GetPublicPhotoThumbnailFileAsync, ct);
+
+        private async Task<IActionResult> ServeAsync(
+            int id, Func<int, CancellationToken, Task<PhotoFile?>> findFile, CancellationToken ct)
         {
             try
             {
-                var file = await _albums.GetPublicPhotoFileAsync(id, ct);
+                var file = await findFile(id, ct);
                 if (file is null)
                 {
                     return NotFound();

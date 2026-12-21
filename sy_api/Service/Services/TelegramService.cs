@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Infrastructure.Imaging;
 using Infrastructure.Persistence;
 using Infrastructure.Storage;
 using Infrastructure.Telegram;
@@ -22,6 +23,10 @@ namespace Service.Services
         private const string DocumentFailedReply = "⚠️ Failed to save the uploaded file.";
         private const string UnsupportedDocumentReply = "⚠️ Only JPG, PNG or WEBP images are accepted.";
         private const string ShootFailedReply = "⚠️ Failed to set the album. Please try again.";
+        private const string FileTooLargeReply = "⚠️ File too large for the bot (max 20 MB). Please export a smaller version.";
+
+        /// <summary>Telegram bots cannot download files larger than this with getFile.</summary>
+        private const long MaxBotDownloadBytes = 20L * 1024 * 1024;
 
         private static readonly IReadOnlyDictionary<string, string> AcceptedImageTypes =
             new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -36,6 +41,7 @@ namespace Service.Services
         private readonly IAlbumStore _albumStore;
         private readonly SyDbContext _db;
         private readonly IPhotoStorage _storage;
+        private readonly IPhotoProcessor _processor;
         private readonly string ALLOWED_USER_ID;
         private readonly string TOKEN;
         private readonly string FILE_URL = "https://api.telegram.org/file/bot{0}/{1}";
@@ -48,6 +54,7 @@ namespace Service.Services
             IAlbumStore albumStore,
             SyDbContext db,
             IPhotoStorage storage,
+            IPhotoProcessor processor,
             IConfiguration config)
         {
             _logger = logger;
@@ -55,6 +62,7 @@ namespace Service.Services
             _albumStore = albumStore;
             _db = db;
             _storage = storage;
+            _processor = processor;
 
             ALLOWED_USER_ID = config["Telegram:AllowedUserId"] ?? string.Empty;
             TOKEN = config["Telegram:BotToken"] ?? string.Empty;
@@ -137,13 +145,20 @@ namespace Service.Services
 
                     await TrySendReply(chatId, UnsupportedDocumentReply, document.FileId);
                 }
+                else if (document.FileSize > MaxBotDownloadBytes)
+                {
+                    _logger.LogInformation(
+                        "Rejecting Telegram document {FileId} of {FileSize} bytes (bot download limit)",
+                        document.FileId, document.FileSize);
+
+                    await TrySendReply(chatId, FileTooLargeReply, document.FileId);
+                }
                 else
                 {
                     var savedDocument = await SaveUploadAsync(
                         chatId,
                         document.FileId,
                         document.FileUniqueId,
-                        document.MimeType.ToLowerInvariant(),
                         Path.GetFileName(document.FileName));
 
                     await TrySendReply(chatId, savedDocument ? DocumentSavedReply : DocumentFailedReply, document.FileId);
@@ -159,7 +174,6 @@ namespace Service.Services
                     chatId,
                     photo.FileId,
                     photo.FileUniqueId,
-                    "image/jpeg",
                     originalFileName: null);
 
                 await TrySendReply(chatId, savedPhoto ? PhotoSavedReply : PhotoFailedReply, photo.FileId);
@@ -167,15 +181,16 @@ namespace Service.Services
         }
 
         /// <summary>
-        /// Downloads a Telegram file into the chat's active album and records it.
-        /// Returns true when the file is stored (or was already stored by an earlier delivery).
+        /// Downloads a Telegram file, reduces it to the display and thumbnail variants and records
+        /// them in the chat's active album. The original is never stored.
+        /// Returns true when the photo is stored (or was already stored by an earlier delivery).
         /// </summary>
         private async Task<bool> SaveUploadAsync(
-            string chatId, string fileId, string fileUniqueId, string contentType, string? originalFileName)
+            string chatId, string fileId, string fileUniqueId, string? originalFileName)
         {
             var uniqueId = string.IsNullOrWhiteSpace(fileUniqueId) ? fileId : fileUniqueId;
 
-            byte[] bytes;
+            ProcessedPhoto processed;
             Photoshoot album;
             try
             {
@@ -191,20 +206,23 @@ namespace Service.Services
                     return true;
                 }
 
-                bytes = await DownloadFile(TOKEN, fileId);
+                var original = await DownloadFile(TOKEN, fileId);
+                processed = _processor.Process(original);
             }
             catch (Exception e)
             {
                 _logger.LogError(e,
-                    "Failed to download Telegram file {FileId} for chat {ChatId}", fileId, chatId);
+                    "Failed to download or process Telegram file {FileId} for chat {ChatId}", fileId, chatId);
                 return false;
             }
 
-            var key = $"{album.Name}/{Guid.NewGuid():N}{AcceptedImageTypes[contentType]}";
+            var baseName = $"{album.Name}/{Guid.NewGuid():N}";
+            var key = $"{baseName}.jpg";
+            var thumbnailKey = $"{baseName}_thumb.jpg";
 
             try
             {
-                await _storage.SaveAsync(key, new MemoryStream(bytes));
+                await _storage.SaveAsync(key, new MemoryStream(processed.Display));
             }
             catch (Exception e)
             {
@@ -212,13 +230,27 @@ namespace Service.Services
                 return false;
             }
 
+            try
+            {
+                await _storage.SaveAsync(thumbnailKey, new MemoryStream(processed.Thumbnail));
+            }
+            catch (Exception e)
+            {
+                _logger.LogError(e, "Failed to store thumbnail {Key}", thumbnailKey);
+                await TryDeleteAsync(key);
+                return false;
+            }
+
             var photo = new Photo
             {
                 PhotoshootId = album.Id,
                 StorageKey = key,
+                ThumbnailKey = thumbnailKey,
+                Width = processed.Width,
+                Height = processed.Height,
                 OriginalFileName = string.IsNullOrWhiteSpace(originalFileName) ? null : originalFileName,
-                ContentType = contentType,
-                SizeBytes = bytes.LongLength,
+                ContentType = "image/jpeg",
+                SizeBytes = processed.Display.LongLength,
                 UploadedAt = DateTime.UtcNow,
                 TelegramFileUniqueId = uniqueId,
             };
@@ -232,14 +264,8 @@ namespace Service.Services
             {
                 _db.Entry(photo).State = EntityState.Detached;
 
-                try
-                {
-                    await _storage.DeleteAsync(key);
-                }
-                catch (Exception deleteError)
-                {
-                    _logger.LogError(deleteError, "Failed to remove unrecorded file {Key}", key);
-                }
+                await TryDeleteAsync(key);
+                await TryDeleteAsync(thumbnailKey);
 
                 // A concurrent re-delivery of the same update may have recorded this file
                 // while we were downloading; then the photo is stored and this is a success.
@@ -265,6 +291,18 @@ namespace Service.Services
             _logger.LogInformation(
                 "Saved Telegram file {FileId} as photo {PhotoId} in album {AlbumId}", fileId, photo.Id, album.Id);
             return true;
+        }
+
+        private async Task TryDeleteAsync(string key)
+        {
+            try
+            {
+                await _storage.DeleteAsync(key);
+            }
+            catch (Exception e)
+            {
+                _logger.LogError(e, "Failed to remove unrecorded file {Key}", key);
+            }
         }
 
         private async Task<byte[]> DownloadFile(string token, string fileId)

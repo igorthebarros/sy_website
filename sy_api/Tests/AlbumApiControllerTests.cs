@@ -127,4 +127,50 @@ public class AlbumApiControllerTests : IDisposable
 
         Assert.IsType<NotFoundResult>(await controller.GetPhotoContent(_seed.DefaultPhoto.Id, CancellationToken.None));
     }
+
+    [Fact]
+    public async Task GetAlbums_CoverUrlPointsToThumbnail()
+    {
+        var result = Assert.IsType<OkObjectResult>(await NewAlbumsController().GetAlbums(CancellationToken.None));
+
+        var json = JsonSerializer.Serialize(result.Value, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+
+        Assert.Contains($"\"coverPhotoUrl\":\"/api/photos/{_seed.OlderFirst.Id}/thumbnail\"", json);
+    }
+
+    [Fact]
+    public async Task GetAlbumPhotos_IncludesThumbnailUrlAndDimensions()
+    {
+        var result = Assert.IsType<OkObjectResult>(
+            await NewAlbumsController().GetAlbumPhotos(_seed.Older.Id, CancellationToken.None));
+
+        var json = JsonSerializer.Serialize(result.Value, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+
+        Assert.Contains($"\"thumbnailUrl\":\"/api/photos/{_seed.OlderFirst.Id}/thumbnail\"", json);
+        Assert.Contains("\"width\":2048", json);
+        Assert.Contains("\"height\":1365", json);
+        Assert.Contains("\"width\":null", json);
+    }
+
+    [Fact]
+    public async Task GetPhotoThumbnail_StreamsThumbnailWithCacheHeader()
+    {
+        await new LocalPhotoStorage(_storageRoot).SaveAsync("older/1_thumb.jpg", new MemoryStream(new byte[] { 1, 2 }));
+        var (controller, http) = NewPhotosController();
+
+        var result = Assert.IsType<FileStreamResult>(
+            await controller.GetPhotoThumbnail(_seed.OlderFirst.Id, CancellationToken.None));
+
+        Assert.Equal("image/jpeg", result.ContentType);
+        Assert.Equal("public, max-age=31536000, immutable", http.Response.Headers.CacheControl.ToString());
+        await result.FileStream.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task GetPhotoThumbnail_Returns404WhenFileMissing()
+    {
+        var (controller, _) = NewPhotosController();
+
+        Assert.IsType<NotFoundResult>(await controller.GetPhotoThumbnail(_seed.OlderFirst.Id, CancellationToken.None));
+    }
 }

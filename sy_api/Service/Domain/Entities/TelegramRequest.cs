@@ -73,6 +73,9 @@ namespace Service.Domain.Entities
 
         [JsonPropertyName("mime_type")]
         public string? MimeType { get; set; }
+
+        [JsonPropertyName("file_size")]
+        public long? FileSize { get; set; }
     }
 
     public class TelegramFileResponse

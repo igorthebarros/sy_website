@@ -1,0 +1,75 @@
+/* ================================
+   ALBUM PAGES
+================================ */
+.page {
+  min-height: 70vh;
+  padding-top: 120px; /* clear the fixed navbar */
+  text-align: center;
+}
+
+.page-title {
+  margin-bottom: 12px;
+}
+
+.page-subtitle {
+  margin: 0 0 40px;
+  color: #bbb;
+}
+
+.page-back {
+  display: inline-block;
+  margin-bottom: 24px;
+  color: var(--accent);
+  text-decoration: none;
+  letter-spacing: 1px;
+}
+
+.page-back:hover,
+.page-back:focus-visible {
+  text-decoration: underline;
+}
+
+/* Masonry columns: each photo keeps its own proportions (portraits stay whole);
+   the width/height attributes reserve the space before the image loads. */
+.photo-grid {
+  column-count: 3;
+  column-gap: 12px;
+}
+
+.photo-grid img {
+  width: 100%;
+  height: auto;
+  display: block;
+  margin-bottom: 12px;
+  break-inside: avoid;
+  cursor: zoom-in;
+  border-radius: 4px;
+  background: #1d1d1d;
+  transition: opacity 0.3s ease;
+}
+
+/* Photos stored before Wave 4 have no recorded size: give them a stable box. */
+.photo-grid img.photo-legacy {
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+.photo-grid img:hover {
+  opacity: 0.85;
+}
+
+@media (max-width: 900px) {
+  .photo-grid {
+    column-count: 2;
+  }
+}
+
+@media (max-width: 600px) {
+  .page {
+    padding-top: 100px;
+  }
+
+  .photo-grid {
+    column-count: 1;
+  }
+}

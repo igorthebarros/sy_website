@@ -5,7 +5,7 @@ namespace Service.Services
 {
     public record AlbumSummary(int Id, DateTime CreatedAt, int PhotoCount, int CoverPhotoId);
 
-    public record PhotoSummary(int Id, DateTime UploadedAt);
+    public record PhotoSummary(int Id, DateTime UploadedAt, int? Width, int? Height);
 
     public record PhotoFile(string StorageKey, string ContentType);
 
@@ -22,6 +22,10 @@ namespace Service.Services
 
         /// <returns><c>null</c> when the photo does not exist or belongs to a non-public album.</returns>
         Task<PhotoFile?> GetPublicPhotoFileAsync(int photoId, CancellationToken ct = default);
+
+        /// <returns>The thumbnail, or the display file for rows stored before thumbnails existed;
+        /// <c>null</c> when the photo does not exist or belongs to a non-public album.</returns>
+        Task<PhotoFile?> GetPublicPhotoThumbnailFileAsync(int photoId, CancellationToken ct = default);
     }
 
     public class AlbumQueryService : IAlbumQueryService
@@ -62,7 +66,7 @@ namespace Service.Services
                 .Where(p => p.PhotoshootId == albumId)
                 .OrderBy(p => p.UploadedAt)
                 .ThenBy(p => p.Id)
-                .Select(p => new PhotoSummary(p.Id, p.UploadedAt))
+                .Select(p => new PhotoSummary(p.Id, p.UploadedAt, p.Width, p.Height))
                 .ToListAsync(ct);
         }
 
@@ -71,6 +75,16 @@ namespace Service.Services
             return await _db.Photos.AsNoTracking()
                 .Where(p => p.Id == photoId && p.Photoshoot.NormalizedName != DefaultKey)
                 .Select(p => new PhotoFile(p.StorageKey, p.ContentType))
+                .FirstOrDefaultAsync(ct);
+        }
+
+        public async Task<PhotoFile?> GetPublicPhotoThumbnailFileAsync(int photoId, CancellationToken ct = default)
+        {
+            return await _db.Photos.AsNoTracking()
+                .Where(p => p.Id == photoId && p.Photoshoot.NormalizedName != DefaultKey)
+                .Select(p => p.ThumbnailKey != null
+                    ? new PhotoFile(p.ThumbnailKey, "image/jpeg")
+                    : new PhotoFile(p.StorageKey, p.ContentType))
                 .FirstOrDefaultAsync(ct);
         }
     }

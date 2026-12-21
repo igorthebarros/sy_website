@@ -1,3 +1,4 @@
+using Infrastructure.Imaging;
 using Infrastructure.Instagram;
 using Infrastructure.Persistence;
 using Infrastructure.Storage;
@@ -50,6 +51,7 @@ if (string.IsNullOrWhiteSpace(photoStorageRoot))
 }
 
 builder.Services.AddSingleton<IPhotoStorage>(new LocalPhotoStorage(photoStorageRoot));
+builder.Services.AddSingleton<IPhotoProcessor, SkiaPhotoProcessor>();
 
 var allowedOrigins = builder.Configuration
     .GetSection("Cors:AllowedOrigins")

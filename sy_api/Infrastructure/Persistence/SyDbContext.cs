@@ -48,6 +48,7 @@ namespace Infrastructure.Persistence
             {
                 photo.Property(p => p.StorageKey).IsRequired().HasMaxLength(400);
                 photo.HasIndex(p => p.StorageKey).IsUnique();
+                photo.Property(p => p.ThumbnailKey).HasMaxLength(400);
                 photo.Property(p => p.OriginalFileName).HasMaxLength(255);
                 photo.Property(p => p.ContentType).IsRequired().HasMaxLength(50);
                 photo.Property(p => p.TelegramFileUniqueId).IsRequired().HasMaxLength(100);

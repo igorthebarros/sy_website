@@ -233,15 +233,23 @@ Frontend:
 
 ---
 
-## 🌊 Wave 4 — Frontend Albums Experience
+## 🌊 Wave 4 — Frontend Albums Experience — ✅ completed 2026-12-21 (pending real-Telegram check)
 
 **Goal: the website displays Telegram-uploaded albums alongside the Instagram feed.**
 
-- [ ] Add `Album`/`Photo` TS models and an `AlbumService` calling the Wave 3 endpoints.
-- [ ] Activate `react-router-dom`: home (current single page), `/albums` (grid of photoshoots), `/albums/:id` (photo grid + lightbox, reusing `react-photo-view`).
-- [ ] Add nav link to albums; keep Instagram feed on home.
-- [ ] Mobile-responsiveness pass (resolve the CSS TODOs in Hero/Gallery).
-- [ ] Basic SEO: title/meta tags, og:image.
+> Design: `docs/superpowers/specs/2026-12-21-wave-4-albums-design.md` · Plan: `docs/superpowers/plans/2026-12-21-wave-4-albums.md` · Research: `markdowns/photographer-website-conversion-research.md` · Content questions: `markdowns/open-questions-photographer.md`
+
+- [x] **(Added) Optimized photos:** uploads become a 2048 px display JPEG (q85) and a 600 px thumbnail (q80). They are auto-oriented, with EXIF, GPS, IPTC and XMP stripped and ICC kept. The original is never stored. SkiaSharp 3.119.4 (MIT). Decoding is reduced-scale, so a 45 MP original peaks at about 80 MB.
+- [x] **(Added) API:** `GET /api/photos/{id}/thumbnail`. Photos carry `thumbnailUrl`, `width` and `height`, and the album cover is the thumbnail. Documents over Telegram's 20 MB bot limit get a specific reply.
+- [x] Add `Album`/`AlbumPhoto` TS models and an `AlbumService` calling the Wave 3 endpoints.
+- [x] Activate `react-router-dom`: home, `/albums` (grid of albums), `/albums/:id` (photo grid + `react-photo-view` zoom + WhatsApp call to action).
+- [x] **Albums section on the home right after the Hero** (6 most recent, "Ver todos os álbuns"), chosen from the conversion research. The navbar has Álbuns, Sobre and Contato. Instagram stays on the home as "Últimos trabalhos".
+- [x] Mobile-responsiveness pass:
+  - Hero CSS order bug fixed, scroll cue added;
+  - navbar fits on one line at 375 px;
+  - footer moved out of `position: fixed`, where it covered content.
+- [x] Basic SEO: `lang="pt-BR"`, title, description, Open Graph title and description. `og:image` waits for a real photo and the production domain (content question C1, Wave 6).
+- [x] Frontend tests: Vitest + React Testing Library + jsdom.
 
 **Exit criteria:** end-to-end demo — send photos in Telegram → refresh site → new album visible and browsable on desktop and mobile.
 
@@ -359,7 +367,7 @@ After every merged PR, update both files below:
 | Wave 1 — Instagram read path | 🟡 ~57% → route prefix now done | Remaining: `VITE_API_URL` end-to-end verification; About-section Unsplash placeholders |
 | Wave 2 — Telegram webhook MVP | 🟡 50% → 9/10 after this review's fixes | Remaining: local end-to-end test with ngrok + webhook registration with `secret_token` |
 | Wave 3 — Persistence & Album API | ⏳ 0% | Not started |
-| Wave 4 — Frontend Albums | ⏳ 0% | `react-router-dom` installed but unused |
+| Wave 4 — Frontend Albums | ✅ Done (2026-12-21, branch `wave-4-albums`) | Real-Telegram E2E check pending; content questions in `markdowns/open-questions-photographer.md` |
 | Wave 5 — Instagram write path (optional) | ⏳ 0% | POST endpoints still stubs |
 | Wave 6 — Hardening/CI/CD | ⏳ 0% | Dockerfile still broken (`MetaAPI` ref); no CI workflows |
 

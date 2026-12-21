@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { Link } from "react-router-dom";
 import "./Navbar.css";
 
 export default function Navbar() {
@@ -8,12 +9,12 @@ export default function Navbar() {
       initial={{ y: -80 }}
       animate={{ y: 0 }}
     >
-      <h2 className="gold brand"></h2>
+      <Link to="/" className="gold brand">Syella Pinheiro</Link>
 
       <div className="nav-links">
-        <a href="#about">Sobre mim</a>
-        <a href="#gallery">Projetos</a>
-        <a href="#contact">Contato</a>
+        <Link to="/albums">Álbuns</Link>
+        <Link to="/#about">Sobre</Link>
+        <Link to="/#contact">Contato</Link>
       </div>
     </motion.nav>
   );
