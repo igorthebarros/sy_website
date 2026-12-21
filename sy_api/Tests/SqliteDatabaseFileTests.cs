@@ -28,6 +28,9 @@ public class SqliteDatabaseFileTests : IDisposable
     [Theory]
     [InlineData("Data Source=:memory:")]
     [InlineData("Data Source=sy.db")]
+    [InlineData("Data Source=|DataDirectory|sy.db")]
+    [InlineData("Data Source=file:sy.db?cache=shared")]
+    [InlineData("Data Source=file:C:/sy-data/sy.db?mode=rwc")]
     public void EnsureDirectory_IgnoresInMemoryAndBareFileNames(string connectionString)
     {
         SqliteDatabaseFile.EnsureDirectory(connectionString);

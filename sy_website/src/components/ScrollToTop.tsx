@@ -7,15 +7,15 @@ import { useLocation } from "react-router-dom";
  * link targets a section (#hash), which the page scrolls to itself.
  */
 export default function ScrollToTop() {
-  const { pathname, hash } = useLocation();
+  const { hash, key } = useLocation();
 
+  // `key` changes on every navigation, including "/#about" -> "/" (same page, hash removed),
+  // so the brand link also brings the visitor back to the top.
   useEffect(() => {
     if (!hash) {
       window.scrollTo(0, 0);
     }
-    // Only page changes should reset the position.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathname]);
+  }, [hash, key]);
 
   return null;
 }

@@ -112,4 +112,22 @@ describe("App", () => {
     await waitFor(() => expect(scrolledIds().length).toBeGreaterThan(before));
     expect(scrolledIds().at(-1)).toBe("about");
   });
+  it("footer contact icons have accessible names", async () => {
+    renderAt("/");
+
+    await screen.findByRole("heading", { name: "Syella Pinheiro" });
+    const footer = document.querySelector("footer#contact") as HTMLElement;
+    const names = [...footer.querySelectorAll("a")].map((a) => a.getAttribute("aria-label"));
+    expect(names).toEqual(["Instagram", "WhatsApp", "E-mail"]);
+  });
+
+  it("the brand link goes back to the top even from /#about", async () => {
+    renderAt("/#about");
+    await waitFor(() => expect(scrolledIds()).toContain("about"));
+    vi.mocked(window.scrollTo).mockClear();
+
+    fireEvent.click(navLink("Syella Pinheiro"));
+
+    await waitFor(() => expect(window.scrollTo).toHaveBeenCalledWith(0, 0));
+  });
 });

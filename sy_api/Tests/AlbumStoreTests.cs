@@ -81,4 +81,25 @@ public class AlbumStoreTests : IDisposable
         Assert.Equal("a", (await NewStore().GetActiveAlbumAsync("1")).Name);
         Assert.Equal("b", (await NewStore().GetActiveAlbumAsync("2")).Name);
     }
+
+    [Fact]
+    public async Task SetActiveAlbum_ReusesAlbumStoredWithALongNameBeforeTheCap()
+    {
+        var longName = new string('a', 150);
+        int legacyId;
+        using (var context = _db.CreateContext())
+        {
+            // Stored before album names were capped at AlbumNames.MaxLength.
+            var legacy = new Infrastructure.Persistence.Photoshoot { Name = longName, CreatedAt = DateTime.UtcNow };
+            context.Photoshoots.Add(legacy);
+            context.SaveChanges();
+            legacyId = legacy.Id;
+        }
+
+        var album = await NewStore().SetActiveAlbumAsync("chat-1", longName);
+
+        Assert.Equal(legacyId, album.Id);
+        using var check = _db.CreateContext();
+        Assert.Single(check.Photoshoots);
+    }
 }

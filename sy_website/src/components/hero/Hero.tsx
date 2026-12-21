@@ -1,6 +1,16 @@
+import type { MouseEvent } from "react";
 import { motion } from "framer-motion";
 import { FaChevronDown } from "react-icons/fa6";
 import "./Hero.css";
+
+/** Albums when there are any; otherwise the next section (About), so the cue always leads somewhere. */
+function scrollToNextSection(event: MouseEvent<HTMLAnchorElement>) {
+  const target = document.getElementById("albums") ?? document.getElementById("about");
+  if (target) {
+    event.preventDefault();
+    target.scrollIntoView({ behavior: "smooth" });
+  }
+}
 
 export default function Hero() {
   return (
@@ -22,7 +32,7 @@ export default function Hero() {
       </motion.div>
 
       {/* Signals there is more below, so the full-screen Hero doesn't look like the whole page. */}
-      <a className="hero-scroll" href="#albums" aria-label="Ver álbuns">
+      <a className="hero-scroll" href="#albums" aria-label="Ver álbuns" onClick={scrollToNextSection}>
         <FaChevronDown aria-hidden="true" />
       </a>
     </section>

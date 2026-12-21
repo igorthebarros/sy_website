@@ -822,6 +822,7 @@ Every webhook call must carry the `X-Telegram-Bot-Api-Secret-Token` header match
 
 Since Wave 3 every upload is also recorded in the SQLite database (`Photoshoot`, `Photo`, `ChatAlbum` tables):
 
+- Album names from `/shoot` are sanitized into a single folder name and capped at 100 characters.
 - `/shoot <name>` creates or reuses the album (names are compared case-insensitively, including accented letters: `Ágata` and `ágata` are the same album) and stores it as the chat's active album in the database, so it survives API restarts. Without a selection, uploads go to the `default` album.
 - Regular photos are stored as JPEG. Files sent as documents are accepted only as `image/jpeg`, `image/png` or `image/webp`; anything else is answered with `⚠️ Only JPG, PNG or WEBP images are accepted.` and not stored.
 - Files are stored as `{album}/{guid}{ext}` (the original document name is kept only in the database), so files with the same name never overwrite each other.
@@ -911,7 +912,7 @@ Read-only endpoints for the public portfolio. An album is **public** when it is 
 | `GET /api/photos/{id}/content` | The display image with its stored `Content-Type` and `Cache-Control: public, max-age=31536000, immutable`. `404` if the photo does not exist, belongs to a non-public album, or its file is missing on disk. |
 | `GET /api/photos/{id}/thumbnail` | The thumbnail (falls back to the display file for photos stored before Wave 4), with the same visibility, `404` and cache rules as `/content`. |
 
-URLs are relative (`/api/photos/{id}/content`); the website prefixes `VITE_API_URL`. Errors are logged and returned as `ProblemDetails` without internal details. Removing a photo is currently manual: **delete its row from the `Photos` table** (for example with `sqlite3 sy.db "DELETE FROM Photos WHERE Id = 12;"`), then delete its files (`{guid}.jpg` and `{guid}_thumb.jpg`). Deleting only the files is not enough: the album would still count the photo, and if it was the cover the album card would show a broken image (the content endpoint returns `404` for a missing file).
+URLs are relative (`/api/photos/{id}/content`); the website prefixes `VITE_API_URL`. Errors are logged and returned as `ProblemDetails` without internal details. Requests cancelled by the visitor (page closed) are answered `499` and not logged as errors. Removing a photo is currently manual: **delete its row from the `Photos` table** (for example with `sqlite3 sy.db "DELETE FROM Photos WHERE Id = 12;"`), then delete its files (`{guid}.jpg` and `{guid}_thumb.jpg`). Deleting only the files is not enough: the album would still count the photo, and if it was the cover the album card would show a broken image (the content endpoint returns `404` for a missing file).
 
 ### Albums on the Website (Wave 4)
 

@@ -8,6 +8,9 @@ namespace API.Controllers
     [Route("api/albums")]
     public class AlbumsController : ControllerBase
     {
+        /// <summary>Non-standard "Client Closed Request" status (nginx convention), used for cancelled requests.</summary>
+        internal const int ClientClosedRequest = 499;
+
         private readonly IAlbumQueryService _albums;
         private readonly ILogger<AlbumsController> _logger;
 
@@ -27,6 +30,11 @@ namespace API.Controllers
                 return Ok(albums
                     .Select(a => new AlbumDto(a.Id, a.CreatedAt, a.PhotoCount, PhotoUrls.Thumbnail(a.CoverPhotoId)))
                     .ToList());
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                // The visitor left the page: nobody is waiting for this response.
+                return StatusCode(ClientClosedRequest);
             }
             catch (Exception ex)
             {
@@ -50,6 +58,11 @@ namespace API.Controllers
                 return Ok(photos
                     .Select(p => new PhotoDto(p.Id, PhotoUrls.Content(p.Id), PhotoUrls.Thumbnail(p.Id), p.Width, p.Height, p.UploadedAt))
                     .ToList());
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                // The visitor left the page: nobody is waiting for this response.
+                return StatusCode(ClientClosedRequest);
             }
             catch (Exception ex)
             {
