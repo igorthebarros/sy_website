@@ -8,6 +8,7 @@ export default function Footer() {
       <div className="footer-icons">
         <a
           href={INSTAGRAM_URL}
+          aria-label="Instagram"
           target="_blank"
           rel="noreferrer"
         >
@@ -16,13 +17,14 @@ export default function Footer() {
 
         <a
           href={WHATSAPP_URL}
+          aria-label="WhatsApp"
           target="_blank"
           rel="noreferrer"
         >
           <FaWhatsapp />
         </a>
 
-        <a href={`mailto:${CONTACT_EMAIL}`}>
+        <a href={`mailto:${CONTACT_EMAIL}`} aria-label="E-mail">
           <FaEnvelope />
         </a>
       </div>

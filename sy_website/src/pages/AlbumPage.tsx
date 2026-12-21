@@ -102,14 +102,21 @@ export default function AlbumPage() {
             <div className="photo-grid">
               {state.photos.map((photo, index) => (
                 <PhotoView key={photo.id} src={photo.url}>
-                  <img
-                    src={photo.thumbnailUrl}
-                    alt={`Foto ${index + 1} do Álbum ${albumId}`}
-                    loading="lazy"
-                    width={photo.width ?? undefined}
-                    height={photo.height ?? undefined}
-                    className={photo.width && photo.height ? undefined : "photo-legacy"}
-                  />
+                  {/* A button so the zoom also opens with the keyboard (Enter/Space). */}
+                  <button
+                    type="button"
+                    className="photo-button"
+                    aria-label={`Ampliar foto ${index + 1} do Álbum ${albumId}`}
+                  >
+                    <img
+                      src={photo.thumbnailUrl}
+                      alt={`Foto ${index + 1} do Álbum ${albumId}`}
+                      loading="lazy"
+                      width={photo.width ?? undefined}
+                      height={photo.height ?? undefined}
+                      className={photo.width && photo.height ? undefined : "photo-legacy"}
+                    />
+                  </button>
                 </PhotoView>
               ))}
             </div>

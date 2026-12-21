@@ -123,4 +123,13 @@ describe("AlbumPage", () => {
     expect(await screen.findByText("Álbum não encontrado")).toBeInTheDocument();
     expect(getAlbumPhotosMock).not.toHaveBeenCalled();
   });
+  it("each photo can be opened with the keyboard", async () => {
+    getAlbumPhotosMock.mockResolvedValue([photo(5)]);
+
+    renderAt("/albums/12");
+
+    const button = await screen.findByRole("button", { name: "Ampliar foto 1 do Álbum 12" });
+    expect(button.tagName).toBe("BUTTON");
+    expect(button).toContainElement(screen.getByRole("img", { name: "Foto 1 do Álbum 12" }));
+  });
 });

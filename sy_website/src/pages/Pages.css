@@ -36,12 +36,26 @@
   column-gap: 12px;
 }
 
+.photo-button {
+  display: block;
+  width: 100%;
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  break-inside: avoid;
+  border-radius: 4px;
+}
+
+.photo-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
 .photo-grid img {
   width: 100%;
   height: auto;
   display: block;
-  margin-bottom: 12px;
-  break-inside: avoid;
   cursor: zoom-in;
   border-radius: 4px;
   background: #1d1d1d;
