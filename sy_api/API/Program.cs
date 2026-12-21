@@ -15,6 +15,7 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddTransient<IInstagramService, InstagramService>();
 builder.Services.AddScoped<IAlbumStore, AlbumStore>();
+builder.Services.AddScoped<IAlbumQueryService, AlbumQueryService>();
 builder.Services.AddTransient<ITelegramService, TelegramService>();
 
 builder.Services.Configure<InstagramOptions>(

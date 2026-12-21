@@ -1,0 +1,75 @@
+using Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+
+namespace Service.Services
+{
+    public record AlbumSummary(int Id, DateTime CreatedAt, int PhotoCount, int CoverPhotoId);
+
+    public record PhotoSummary(int Id, DateTime UploadedAt);
+
+    public record PhotoFile(string StorageKey, string ContentType);
+
+    /// <summary>
+    /// Read model for the public portfolio. An album is public when it is not the
+    /// <c>default</c> album and has at least one photo. Internal album names are never returned.
+    /// </summary>
+    public interface IAlbumQueryService
+    {
+        Task<IReadOnlyList<AlbumSummary>> GetPublicAlbumsAsync(CancellationToken ct = default);
+
+        /// <returns><c>null</c> when the album does not exist or is not public.</returns>
+        Task<IReadOnlyList<PhotoSummary>?> GetPublicAlbumPhotosAsync(int albumId, CancellationToken ct = default);
+
+        /// <returns><c>null</c> when the photo does not exist or belongs to a non-public album.</returns>
+        Task<PhotoFile?> GetPublicPhotoFileAsync(int photoId, CancellationToken ct = default);
+    }
+
+    public class AlbumQueryService : IAlbumQueryService
+    {
+        private readonly SyDbContext _db;
+
+        public AlbumQueryService(SyDbContext db)
+        {
+            _db = db;
+        }
+
+        private IQueryable<Photoshoot> PublicAlbums =>
+            _db.Photoshoots.AsNoTracking().Where(a => a.Name != AlbumNames.Default && a.Photos.Any());
+
+        public async Task<IReadOnlyList<AlbumSummary>> GetPublicAlbumsAsync(CancellationToken ct = default)
+        {
+            return await PublicAlbums
+                .OrderByDescending(a => a.CreatedAt)
+                .ThenByDescending(a => a.Id)
+                .Select(a => new AlbumSummary(
+                    a.Id,
+                    a.CreatedAt,
+                    a.Photos.Count,
+                    a.Photos.OrderBy(p => p.UploadedAt).ThenBy(p => p.Id).Select(p => p.Id).First()))
+                .ToListAsync(ct);
+        }
+
+        public async Task<IReadOnlyList<PhotoSummary>?> GetPublicAlbumPhotosAsync(int albumId, CancellationToken ct = default)
+        {
+            if (!await PublicAlbums.AnyAsync(a => a.Id == albumId, ct))
+            {
+                return null;
+            }
+
+            return await _db.Photos.AsNoTracking()
+                .Where(p => p.PhotoshootId == albumId)
+                .OrderBy(p => p.UploadedAt)
+                .ThenBy(p => p.Id)
+                .Select(p => new PhotoSummary(p.Id, p.UploadedAt))
+                .ToListAsync(ct);
+        }
+
+        public async Task<PhotoFile?> GetPublicPhotoFileAsync(int photoId, CancellationToken ct = default)
+        {
+            return await _db.Photos.AsNoTracking()
+                .Where(p => p.Id == photoId && p.Photoshoot.Name != AlbumNames.Default)
+                .Select(p => new PhotoFile(p.StorageKey, p.ContentType))
+                .FirstOrDefaultAsync(ct);
+        }
+    }
+}
