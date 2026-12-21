@@ -820,7 +820,15 @@ The backend receives real Telegram updates at `POST /api/telegram/webhook`. The 
 
 Every webhook call must carry the `X-Telegram-Bot-Api-Secret-Token` header matching `Telegram:WebhookSecretToken` (compared in constant time); a missing or wrong header, or an unset secret, returns `401 Unauthorized`. Updates from any sender other than `Telegram:AllowedUserId` are ignored silently with `200`.
 
-The local test on 2026-10-08 confirmed the command reply, photo-save reply, and file presence in the configured folder. Database album persistence, album read APIs, and displaying Telegram uploads on the website remain future work; a successful upload currently saves a file on disk.
+Since Wave 3 every upload is also recorded in the SQLite database (`Photoshoot`, `Photo`, `ChatAlbum` tables):
+
+- `/shoot <name>` creates or reuses the album (names are compared case-insensitively) and stores it as the chat's active album in the database, so it survives API restarts. Without a selection, uploads go to the `default` album.
+- Regular photos are stored as JPEG. Files sent as documents are accepted only as `image/jpeg`, `image/png` or `image/webp`; anything else is answered with `⚠️ Only JPG, PNG or WEBP images are accepted.` and not stored.
+- Files are stored as `{album}/{guid}{ext}` (the original document name is kept only in the database), so files with the same name never overwrite each other.
+- Telegram re-delivers an update when the webhook times out or fails. A file whose `file_unique_id` is already recorded is not downloaded again; the bot still replies with the success message.
+- If recording the photo in the database fails, the stored file is deleted and the bot replies with the failure message.
+
+The local test on 2026-10-08 confirmed the command reply, photo-save reply, and file presence in the configured folder. Displaying Telegram uploads on the website is Wave 4.
 
 ### Configuration
 
@@ -832,6 +840,7 @@ Configure these keys through User Secrets in local Development rather than commi
 | `Telegram:AllowedUserId` | Numeric Telegram sender ID (`message.from.id`) authorized to use the bot |
 | `Telegram:WebhookSecretToken` | Secret matching the webhook registration's `secret_token` and incoming secret header |
 | `Telegram:PhotoStoragePath` | Base directory for downloaded files; use an absolute path |
+| `ConnectionStrings:SyDatabase` | SQLite connection string for albums/photos (e.g. `Data Source=%LOCALAPPDATA%\SyPortfolio\sy.db`); empty → `{AppContext.BaseDirectory}/sy.db` |
 
 The API project is `sy_api/API/API.csproj`. The local HTTP launch profile uses `http://localhost:5033`. Register the webhook using the current ngrok HTTPS address followed by `/api/telegram/webhook`, with the same webhook secret configured in the API.
 
@@ -868,7 +877,7 @@ dotnet run --no-build --project ".\sy_api\API\API.csproj" --launch-profile http
 
 A storage configuration change alone does not require a rebuild. Omit `--no-build` if the API has not been built or source code has changed.
 
-3. In the bot chat, send `/shoot test` again and wait for `📷 Album set to: test`. Album selection is stored in memory per chat and resets when the API restarts; without a selection, the folder is `default`.
+3. In the bot chat, send `/shoot test` again and wait for `📷 Album set to: test`. Album selection is stored per chat in the database and survives API restarts; without a selection, the folder is `default`.
 4. Send one regular photo. The expected successful reply is `📸 Photo saved.`.
 5. Open the album folder and confirm the new JPG exists:
 
@@ -876,14 +885,26 @@ A storage configuration change alone does not require a rebuild. Omit `--no-buil
 explorer (Join-Path $env:LOCALAPPDATA "SyPortfolio\photos\test")
 ```
 
-Regular photos receive a generated GUID filename with a `.jpg` extension. The API creates the album subfolder when saving. If the expected file is missing, inspect the API log entry `Saved Telegram file {FileName} to album path {AlbumPath}` for the actual destination.
+Regular photos receive a generated GUID filename with a `.jpg` extension. The API creates the album subfolder when saving. If the expected file is missing, inspect the API log entry `Saved Telegram file {FileId} as photo {PhotoId} in album {AlbumId}`.
 
 The [manual local integration record](markdowns/testing-checklist.md#manual-local-integration-validation--2026-10-08) separates this verified upload from the remaining integration checks.
 
+### Public Album API (Wave 3)
+
+Read-only endpoints for the public portfolio. An album is **public** when it is not the `default` album and has at least one photo. The internal album name typed in `/shoot` may contain client names, so it is **never returned**; albums are identified by numeric id only (the website builds labels such as "Álbum 12" from it). Photo URLs use photo ids, never storage paths.
+
+| Route | Response |
+|---|---|
+| `GET /api/albums` | `200` — `[{ "id", "createdAt", "photoCount", "coverPhotoUrl" }]`, newest first. Cover = earliest uploaded photo. |
+| `GET /api/albums/{id}/photos` | `200` — `[{ "id", "url", "uploadedAt" }]` in upload order; `404` if the album does not exist or is not public. |
+| `GET /api/photos/{id}/content` | The image bytes with their stored `Content-Type` and `Cache-Control: public, max-age=31536000, immutable`; `404` if the photo does not exist, belongs to a non-public album, or its file is missing on disk. |
+
+URLs are relative (`/api/photos/{id}/content`); the website prefixes `VITE_API_URL`. Errors are logged and returned as `ProblemDetails` without internal details. Removing a photo is currently manual (delete the row, or the file — a missing file returns `404`).
+
 ### Future Enhancements
 
-- Persistent album metadata and album read APIs
-- Website gallery integration for Telegram uploads
+- Website gallery integration for Telegram uploads (Wave 4)
+- Optional public album titles (e.g. a `/title` command)
 - Batch upload tracking and metadata handling
 - Optional publishing to Instagram
 - Additional validation and operational hardening

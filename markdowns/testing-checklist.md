@@ -1,6 +1,6 @@
 # Testing Checklist
 
-> Last updated: 2026-12-21
+> Last updated: 2026-12-21 (Wave 3)
 > Scope: Current project testability baseline and repeatable PR validation checklist.
 
 ## Purpose
@@ -13,9 +13,10 @@ Update it every time a PR is merged so the team always knows what is tested, wha
 ### Verified by execution
 
 - Backend build: PASS (`dotnet build sy_api/sy_api.slnx`, 0 errors).
-- Backend unit tests: PASS (`dotnet test sy_api/Tests/Tests.csproj`) with 28 passed tests (11 previous + 17 new Telegram service/controller tests).
+- Backend unit tests: PASS (`dotnet test sy_api/Tests/Tests.csproj`) with 62 passed tests after Wave 3 (28 after Wave 2 + 34 new; see the Wave 3 table below).
 - API runtime smoke (Development): PASS (`GET /swagger/v1/swagger.json` returned 200).
 - Telegram webhook smoke: PASS (`POST /api/telegram/webhook` without the secret header, or with a wrong one, returned 401).
+- Wave 3 runtime smoke (2026-12-21): PASS. On startup the API created `sy.db` and applied the `InitialAlbums` migration; `GET /api/albums` → `200 []`; `GET /api/albums/9999/photos` → `404`; `GET /api/photos/9999/content` → `404`; `GET /api/albums/abc/photos` → `404`.
 - Frontend production build: last verified 2026-08-21; not rerun on 2026-12-21 (no frontend changes).
 
 > **Restore note:** if `dotnet build` fails with `NU1301` against a private feed configured globally on the machine, restore from nuget.org only: `dotnet restore sy_api/sy_api.slnx --source https://api.nuget.org/v3/index.json`, then build with `--no-restore`.
@@ -38,22 +39,33 @@ These are unit tests with a fake Telegram client and a temporary storage folder.
 
 
 
+### Automated Wave 3 coverage (added 2026-12-21)
+
+Unit and controller tests on in-memory SQLite (the real migrations are applied) and a temporary storage folder.
+
+| Area | Tests |
+|---|---|
+| Storage: round-trip, missing file, delete, keys escaping the root rejected | `LocalPhotoStorageTests` (7) |
+| Schema: case-insensitive unique album name, unique `file_unique_id`, cascade delete | `SyDbContextTests` (3) |
+| Album names sanitized; active album per chat, survives a new context (restart), same name in another case reuses the album | `AlbumNamesTests` (4), `AlbumStoreTests` (5) |
+| Telegram → DB: photo row, PNG document, same-named documents don't overwrite, non-image documents rejected, duplicate delivery stored once, DB failure removes the file, photo after restart lands in the chosen album | `TelegramServiceTests` (+8 new) |
+| Public API: `default`/empty albums hidden, ordering, cover photo, no internal names in JSON, 404s, content type + cache header, missing file → 404 | `AlbumQueryServiceTests` (5), `AlbumApiControllerTests` (6) |
+
 ### Testable now
 
 - Backend unit tests in `sy_api/Tests`.
-- API startup and route smoke tests.
+- API startup and route smoke tests, including `/api/albums`, `/api/albums/{id}/photos`, `/api/photos/{id}/content`.
 - Frontend build validation.
 - Frontend-to-backend contract smoke for `GET /instagram/posts`.
 
 ### Partially testable (depends on external setup)
 
 - Instagram live integration (valid account/token required).
-- Telegram webhook integration (ngrok + real Telegram updates required).
+- Telegram webhook integration (ngrok + real Telegram updates required). Wave 3 manual check: `/shoot portfolio-teste`, one photo and one PNG sent as a file → `GET /api/albums` lists one album without its name, and both photo URLs open in the browser.
 
 ### Not testable yet (missing implementation)
 
-- Album persistence and album read APIs (`/api/albums`, `/api/albums/{id}/photos`).
-- Telegram albums UI on frontend.
+- Telegram albums UI on frontend (Wave 4).
 - Full CI/CD test gates.
 
 ## Manual Local Integration Validation — 2026-10-08
@@ -110,4 +122,5 @@ Run this checklist before and after merging PRs.
 Add one line per merged PR:
 
 - 2026-08-06 - PR #2 merged to `develop`; Wave 1 review fixes integrated; baseline tests re-run (backend tests, frontend build, API smoke).
-- 2026-12-21 - `wave-2-finish` (not yet merged): webhook secret uses constant-time compare and returns 401; `TelegramService` depends on `ITelegramClient`; 17 new Telegram tests; backend build + 28 tests + API smoke re-run.
+- 2026-12-21 - PR #10 (`wave-2-finish`) squash-merged to `main`: webhook secret uses constant-time compare and returns 401; `TelegramService` depends on `ITelegramClient`; 17 new Telegram tests; backend build + 28 tests + API smoke re-run.
+- 2026-12-21 - `wave-3-persistence` (not yet merged): SQLite/EF Core album schema, DB-backed active album, Telegram uploads recorded with dedup and cleanup, public album API; backend build + 62 tests + API smoke re-run.
