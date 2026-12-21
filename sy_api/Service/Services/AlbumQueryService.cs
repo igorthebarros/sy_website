@@ -33,8 +33,10 @@ namespace Service.Services
             _db = db;
         }
 
+        private static readonly string DefaultKey = Photoshoot.NormalizeKey(AlbumNames.Default);
+
         private IQueryable<Photoshoot> PublicAlbums =>
-            _db.Photoshoots.AsNoTracking().Where(a => a.Name != AlbumNames.Default && a.Photos.Any());
+            _db.Photoshoots.AsNoTracking().Where(a => a.NormalizedName != DefaultKey && a.Photos.Any());
 
         public async Task<IReadOnlyList<AlbumSummary>> GetPublicAlbumsAsync(CancellationToken ct = default)
         {
@@ -67,7 +69,7 @@ namespace Service.Services
         public async Task<PhotoFile?> GetPublicPhotoFileAsync(int photoId, CancellationToken ct = default)
         {
             return await _db.Photos.AsNoTracking()
-                .Where(p => p.Id == photoId && p.Photoshoot.Name != AlbumNames.Default)
+                .Where(p => p.Id == photoId && p.Photoshoot.NormalizedName != DefaultKey)
                 .Select(p => new PhotoFile(p.StorageKey, p.ContentType))
                 .FirstOrDefaultAsync(ct);
         }

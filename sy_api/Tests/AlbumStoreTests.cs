@@ -33,6 +33,21 @@ public class AlbumStoreTests : IDisposable
         Assert.Single(check.Photoshoots);
     }
 
+    [Theory]
+    [InlineData("Ágata", "ágata")]
+    [InlineData("CONCEIÇÃO", "conceição")]
+    public async Task SetActiveAlbum_AccentedNameDifferentCase_ReusesAlbum(string first, string second)
+    {
+        var store = NewStore();
+
+        var a = await store.SetActiveAlbumAsync("chat-1", first);
+        var b = await store.SetActiveAlbumAsync("chat-1", second);
+
+        Assert.Equal(a.Id, b.Id);
+        using var check = _db.CreateContext();
+        Assert.Single(check.Photoshoots);
+    }
+
     [Fact]
     public async Task GetActiveAlbum_WithoutShoot_ReturnsDefaultAlbum()
     {

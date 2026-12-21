@@ -32,7 +32,7 @@ public class SyDbContextTests : IDisposable
     }
 
     [Fact]
-    public void TelegramFileUniqueId_IsUnique()
+    public void TelegramFileUniqueId_IsUniquePerAlbum()
     {
         using var context = _db.CreateContext();
         var album = new Photoshoot { Name = "a", CreatedAt = DateTime.UtcNow };
@@ -42,6 +42,18 @@ public class SyDbContextTests : IDisposable
         context.Photos.Add(NewPhoto(album, "same-id", "a/2.jpg"));
 
         Assert.Throws<DbUpdateException>(() => context.SaveChanges());
+    }
+
+    [Fact]
+    public void TelegramFileUniqueId_MayRepeatInAnotherAlbum()
+    {
+        using var context = _db.CreateContext();
+        context.Photos.Add(NewPhoto(new Photoshoot { Name = "a", CreatedAt = DateTime.UtcNow }, "same-id", "a/1.jpg"));
+        context.Photos.Add(NewPhoto(new Photoshoot { Name = "b", CreatedAt = DateTime.UtcNow }, "same-id", "b/1.jpg"));
+
+        context.SaveChanges();
+
+        Assert.Equal(2, context.Photos.Count());
     }
 
     [Fact]

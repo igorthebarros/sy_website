@@ -21,6 +21,7 @@ namespace Service.Services
         private const string DocumentSavedReply = "✅ Photo uploaded successfully.";
         private const string DocumentFailedReply = "⚠️ Failed to save the uploaded file.";
         private const string UnsupportedDocumentReply = "⚠️ Only JPG, PNG or WEBP images are accepted.";
+        private const string ShootFailedReply = "⚠️ Failed to set the album. Please try again.";
 
         private static readonly IReadOnlyDictionary<string, string> AcceptedImageTypes =
             new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -99,13 +100,28 @@ namespace Service.Services
                 message.Text.StartsWith("/shoot"))
             {
                 var album = message.Text.Replace("/shoot", "").Trim();
-                var activeAlbum = await _albumStore.SetActiveAlbumAsync(chatId, album);
 
-                _logger.LogInformation(
-                    "Set active album for chat {ChatId} to {Album}", chatId, activeAlbum.Name);
+                Photoshoot? activeAlbum = null;
+                try
+                {
+                    activeAlbum = await _albumStore.SetActiveAlbumAsync(chatId, album);
+                }
+                catch (Exception e)
+                {
+                    _logger.LogError(e, "Failed to set the active album for chat {ChatId}", chatId);
+                }
 
-                await SendMessage(TOKEN, chatId,
-                    $"📷 Album set to: {activeAlbum.Name}");
+                if (activeAlbum is null)
+                {
+                    await TrySendReply(chatId, ShootFailedReply, fileId: null);
+                }
+                else
+                {
+                    _logger.LogInformation(
+                        "Set active album for chat {ChatId} to {Album}", chatId, activeAlbum.Name);
+
+                    await TrySendReply(chatId, $"📷 Album set to: {activeAlbum.Name}", fileId: null);
+                }
             }
 
             // Handle uploaded files
@@ -157,20 +173,24 @@ namespace Service.Services
         private async Task<bool> SaveUploadAsync(
             string chatId, string fileId, string fileUniqueId, string contentType, string? originalFileName)
         {
-            // Telegram re-delivers an update when the webhook times out or fails.
-            if (!string.IsNullOrWhiteSpace(fileUniqueId) &&
-                await _db.Photos.AnyAsync(p => p.TelegramFileUniqueId == fileUniqueId))
-            {
-                _logger.LogInformation(
-                    "Telegram file {FileUniqueId} already stored; ignoring duplicate delivery", fileUniqueId);
-                return true;
-            }
+            var uniqueId = string.IsNullOrWhiteSpace(fileUniqueId) ? fileId : fileUniqueId;
 
             byte[] bytes;
             Photoshoot album;
             try
             {
                 album = await _albumStore.GetActiveAlbumAsync(chatId);
+
+                // Telegram re-delivers an update when the webhook times out or fails.
+                // The same file may still be added to a different album.
+                if (await IsStoredInAlbumAsync(album.Id, uniqueId))
+                {
+                    _logger.LogInformation(
+                        "Telegram file {FileUniqueId} already stored in album {AlbumId}; ignoring duplicate delivery",
+                        uniqueId, album.Id);
+                    return true;
+                }
+
                 bytes = await DownloadFile(TOKEN, fileId);
             }
             catch (Exception e)
@@ -200,7 +220,7 @@ namespace Service.Services
                 ContentType = contentType,
                 SizeBytes = bytes.LongLength,
                 UploadedAt = DateTime.UtcNow,
-                TelegramFileUniqueId = string.IsNullOrWhiteSpace(fileUniqueId) ? fileId : fileUniqueId,
+                TelegramFileUniqueId = uniqueId,
             };
 
             try
@@ -211,16 +231,31 @@ namespace Service.Services
             catch (Exception e)
             {
                 _db.Entry(photo).State = EntityState.Detached;
-                await _storage.DeleteAsync(key);
+
+                try
+                {
+                    await _storage.DeleteAsync(key);
+                }
+                catch (Exception deleteError)
+                {
+                    _logger.LogError(deleteError, "Failed to remove unrecorded file {Key}", key);
+                }
 
                 // A concurrent re-delivery of the same update may have recorded this file
                 // while we were downloading; then the photo is stored and this is a success.
-                if (await _db.Photos.AnyAsync(p => p.TelegramFileUniqueId == photo.TelegramFileUniqueId))
+                try
                 {
-                    _logger.LogInformation(
-                        "Telegram file {FileUniqueId} was stored by a concurrent delivery; removed duplicate {Key}",
-                        photo.TelegramFileUniqueId, key);
-                    return true;
+                    if (await IsStoredInAlbumAsync(album.Id, uniqueId))
+                    {
+                        _logger.LogInformation(
+                            "Telegram file {FileUniqueId} was stored by a concurrent delivery; removed duplicate {Key}",
+                            uniqueId, key);
+                        return true;
+                    }
+                }
+                catch (Exception recheckError)
+                {
+                    _logger.LogError(recheckError, "Failed to re-check Telegram file {FileUniqueId}", uniqueId);
                 }
 
                 _logger.LogError(e, "Failed to record Telegram file {FileId}; removed {Key}", fileId, key);
@@ -252,7 +287,10 @@ namespace Service.Services
             return await _client.GetByteArrayAsync(fileUrl);
         }
 
-        private async Task TrySendReply(string chatId, string text, string fileId)
+        private Task<bool> IsStoredInAlbumAsync(int albumId, string uniqueId) =>
+            _db.Photos.AnyAsync(p => p.PhotoshootId == albumId && p.TelegramFileUniqueId == uniqueId);
+
+        private async Task TrySendReply(string chatId, string text, string? fileId)
         {
             try
             {

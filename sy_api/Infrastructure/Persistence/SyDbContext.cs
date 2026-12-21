@@ -35,8 +35,9 @@ namespace Infrastructure.Persistence
         {
             modelBuilder.Entity<Photoshoot>(album =>
             {
-                album.Property(a => a.Name).IsRequired().HasMaxLength(200).UseCollation("NOCASE");
-                album.HasIndex(a => a.Name).IsUnique();
+                album.Property(a => a.Name).IsRequired().HasMaxLength(200);
+                album.Property(a => a.NormalizedName).IsRequired().HasMaxLength(200);
+                album.HasIndex(a => a.NormalizedName).IsUnique();
                 album.HasMany(a => a.Photos)
                     .WithOne(p => p.Photoshoot)
                     .HasForeignKey(p => p.PhotoshootId)
@@ -50,7 +51,8 @@ namespace Infrastructure.Persistence
                 photo.Property(p => p.OriginalFileName).HasMaxLength(255);
                 photo.Property(p => p.ContentType).IsRequired().HasMaxLength(50);
                 photo.Property(p => p.TelegramFileUniqueId).IsRequired().HasMaxLength(100);
-                photo.HasIndex(p => p.TelegramFileUniqueId).IsUnique();
+                // The same Telegram file may be added to several albums, but only once per album.
+                photo.HasIndex(p => new { p.PhotoshootId, p.TelegramFileUniqueId }).IsUnique();
                 photo.HasIndex(p => new { p.PhotoshootId, p.UploadedAt });
             });
 

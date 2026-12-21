@@ -822,11 +822,11 @@ Every webhook call must carry the `X-Telegram-Bot-Api-Secret-Token` header match
 
 Since Wave 3 every upload is also recorded in the SQLite database (`Photoshoot`, `Photo`, `ChatAlbum` tables):
 
-- `/shoot <name>` creates or reuses the album (names are compared case-insensitively) and stores it as the chat's active album in the database, so it survives API restarts. Without a selection, uploads go to the `default` album.
+- `/shoot <name>` creates or reuses the album (names are compared case-insensitively, including accented letters: `Ágata` and `ágata` are the same album) and stores it as the chat's active album in the database, so it survives API restarts. Without a selection, uploads go to the `default` album.
 - Regular photos are stored as JPEG. Files sent as documents are accepted only as `image/jpeg`, `image/png` or `image/webp`; anything else is answered with `⚠️ Only JPG, PNG or WEBP images are accepted.` and not stored.
 - Files are stored as `{album}/{guid}{ext}` (the original document name is kept only in the database), so files with the same name never overwrite each other.
-- Telegram re-delivers an update when the webhook times out or fails. A file whose `file_unique_id` is already recorded is not downloaded again; the bot still replies with the success message.
-- If recording the photo in the database fails, the stored file is deleted and the bot replies with the failure message.
+- Telegram re-delivers an update when the webhook times out or fails. A file whose `file_unique_id` is already recorded **in the active album** is not downloaded again; the bot still replies with the success message. The same photo can still be added to another album after a new `/shoot`.
+- If recording the photo in the database fails, the stored file is deleted and the bot replies with the failure message. Database errors during `/shoot` are answered with `⚠️ Failed to set the album. Please try again.` instead of failing the webhook.
 
 The local test on 2026-10-08 confirmed the command reply, photo-save reply, and file presence in the configured folder. Displaying Telegram uploads on the website is Wave 4.
 
@@ -899,7 +899,7 @@ Read-only endpoints for the public portfolio. An album is **public** when it is 
 | `GET /api/albums/{id}/photos` | `200` — `[{ "id", "url", "uploadedAt" }]` in upload order; `404` if the album does not exist or is not public. |
 | `GET /api/photos/{id}/content` | The image bytes with their stored `Content-Type` and `Cache-Control: public, max-age=31536000, immutable`; `404` if the photo does not exist, belongs to a non-public album, or its file is missing on disk. |
 
-URLs are relative (`/api/photos/{id}/content`); the website prefixes `VITE_API_URL`. Errors are logged and returned as `ProblemDetails` without internal details. Removing a photo is currently manual (delete the row, or the file — a missing file returns `404`).
+URLs are relative (`/api/photos/{id}/content`); the website prefixes `VITE_API_URL`. Errors are logged and returned as `ProblemDetails` without internal details. Removing a photo is currently manual: **delete its row from the `Photos` table** (for example with `sqlite3 sy.db "DELETE FROM Photos WHERE Id = 12;"`), then delete its file. Deleting only the file is not enough: the album would still count the photo, and if it was the cover the album card would show a broken image (the content endpoint returns `404` for a missing file).
 
 ### Future Enhancements
 

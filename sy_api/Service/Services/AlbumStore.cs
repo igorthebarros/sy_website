@@ -34,7 +34,7 @@ namespace Service.Services
 
             chat.PhotoshootId = album.Id;
             chat.UpdatedAt = DateTime.UtcNow;
-            await _db.SaveChangesAsync(ct);
+            await SaveOrResetAsync(ct);
 
             return album;
         }
@@ -51,8 +51,8 @@ namespace Service.Services
 
         private async Task<Photoshoot> GetOrCreateAlbumAsync(string name, CancellationToken ct)
         {
-            // Name uses the NOCASE collation, so this comparison is case-insensitive in SQLite.
-            var album = await _db.Photoshoots.FirstOrDefaultAsync(a => a.Name == name, ct);
+            var key = Photoshoot.NormalizeKey(name);
+            var album = await _db.Photoshoots.FirstOrDefaultAsync(a => a.NormalizedName == key, ct);
             if (album is not null)
             {
                 return album;
@@ -60,9 +60,24 @@ namespace Service.Services
 
             album = new Photoshoot { Name = name, CreatedAt = DateTime.UtcNow };
             _db.Photoshoots.Add(album);
-            await _db.SaveChangesAsync(ct);
+            await SaveOrResetAsync(ct);
 
             return album;
+        }
+
+        private async Task SaveOrResetAsync(CancellationToken ct)
+        {
+            try
+            {
+                await _db.SaveChangesAsync(ct);
+            }
+            catch
+            {
+                // The context is shared with the rest of the request; drop the failed
+                // changes so a later SaveChanges does not try to write them again.
+                _db.ChangeTracker.Clear();
+                throw;
+            }
         }
     }
 }

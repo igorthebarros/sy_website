@@ -17,7 +17,8 @@ namespace Infrastructure.Persistence.Migrations
                 {
                     Id = table.Column<int>(type: "INTEGER", nullable: false)
                         .Annotation("Sqlite:Autoincrement", true),
-                    Name = table.Column<string>(type: "TEXT", maxLength: 200, nullable: false, collation: "NOCASE"),
+                    Name = table.Column<string>(type: "TEXT", maxLength: 200, nullable: false),
+                    NormalizedName = table.Column<string>(type: "TEXT", maxLength: 200, nullable: false),
                     CreatedAt = table.Column<DateTime>(type: "TEXT", nullable: false)
                 },
                 constraints: table =>
@@ -75,6 +76,12 @@ namespace Infrastructure.Persistence.Migrations
                 column: "PhotoshootId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_Photos_PhotoshootId_TelegramFileUniqueId",
+                table: "Photos",
+                columns: new[] { "PhotoshootId", "TelegramFileUniqueId" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Photos_PhotoshootId_UploadedAt",
                 table: "Photos",
                 columns: new[] { "PhotoshootId", "UploadedAt" });
@@ -86,15 +93,9 @@ namespace Infrastructure.Persistence.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_Photos_TelegramFileUniqueId",
-                table: "Photos",
-                column: "TelegramFileUniqueId",
-                unique: true);
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Photoshoots_Name",
+                name: "IX_Photoshoots_NormalizedName",
                 table: "Photoshoots",
-                column: "Name",
+                column: "NormalizedName",
                 unique: true);
         }
 

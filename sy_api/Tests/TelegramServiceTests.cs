@@ -35,7 +35,11 @@ public class TelegramServiceTests : IDisposable
     /// <summary>
     /// Builds a service on fresh DB contexts (like a new request scope or an API restart).
     /// </summary>
-    private TelegramService CreateService(string? allowedUserId = "111222333", SyDbContext? serviceContext = null)
+    private TelegramService CreateService(
+        string? allowedUserId = "111222333",
+        SyDbContext? serviceContext = null,
+        SyDbContext? storeContext = null,
+        IPhotoStorage? storage = null)
     {
         var config = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
@@ -48,9 +52,9 @@ public class TelegramServiceTests : IDisposable
         return new TelegramService(
             NullLogger<TelegramService>.Instance,
             _client,
-            new AlbumStore(_db.CreateContext()),
+            new AlbumStore(storeContext ?? _db.CreateContext()),
             serviceContext ?? _db.CreateContext(),
-            new LocalPhotoStorage(_storagePath),
+            storage ?? new LocalPhotoStorage(_storagePath),
             config);
     }
 
@@ -350,6 +354,78 @@ public class TelegramServiceTests : IDisposable
         Assert.Empty(FilesIn("default"));
         var reply = Assert.Single(_client.SentMessages);
         Assert.Contains("Photo saved.", reply.Text);
+    }
+
+    [Fact]
+    public async Task Webhook_ShootDatabaseFailureRepliesInsteadOfThrowing()
+    {
+        var failingStore = _db.CreateContext(new ThrowingSaveInterceptor());
+
+        await CreateService(storeContext: failingStore).Webhook(TextUpdate("/shoot novo"));
+
+        var reply = Assert.Single(_client.SentMessages);
+        Assert.Contains("Failed to set the album.", reply.Text);
+    }
+
+    [Fact]
+    public async Task Webhook_DuplicateCheckDatabaseFailureRepliesInsteadOfThrowing()
+    {
+        var failingReads = _db.CreateContext(new ThrowingReaderInterceptor());
+
+        await CreateService(serviceContext: failingReads).Webhook(PhotoUpdate("photo-1"));
+
+        Assert.Empty(FilesIn("default"));
+        Assert.Contains(_client.SentMessages, m => m.Text.Contains("Failed to save the photo."));
+    }
+
+    [Fact]
+    public async Task Webhook_CleanupFailureRepliesInsteadOfThrowing()
+    {
+        await CreateService().Webhook(TextUpdate("/shoot failing"));
+        var failingContext = _db.CreateContext(new ThrowingSaveInterceptor());
+        var storage = new ThrowingDeleteStorage(new LocalPhotoStorage(_storagePath));
+
+        await CreateService(serviceContext: failingContext, storage: storage).Webhook(PhotoUpdate("photo-1"));
+
+        Assert.Empty(PhotoRows());
+        Assert.Contains(_client.SentMessages, m => m.Text.Contains("Failed to save the photo."));
+    }
+
+    [Fact]
+    public async Task Webhook_SamePhotoSentToAnotherAlbumIsAddedThere()
+    {
+        await CreateService().Webhook(TextUpdate("/shoot portfolio"));
+        await CreateService().Webhook(PhotoUpdate("photo-x"));
+        await CreateService().Webhook(TextUpdate("/shoot destaques"));
+        await CreateService().Webhook(PhotoUpdate("photo-x"));
+
+        Assert.Single(FilesIn("portfolio"));
+        Assert.Single(FilesIn("destaques"));
+        Assert.Equal(2, PhotoRows().Count);
+    }
+
+    private sealed class ThrowingReaderInterceptor : DbCommandInterceptor
+    {
+        public override ValueTask<InterceptionResult<System.Data.Common.DbDataReader>> ReaderExecutingAsync(
+            System.Data.Common.DbCommand command,
+            CommandEventData eventData,
+            InterceptionResult<System.Data.Common.DbDataReader> result,
+            CancellationToken cancellationToken = default) =>
+            throw new InvalidOperationException("simulated database read failure");
+    }
+
+    private sealed class ThrowingDeleteStorage : IPhotoStorage
+    {
+        private readonly IPhotoStorage _inner;
+
+        public ThrowingDeleteStorage(IPhotoStorage inner) => _inner = inner;
+
+        public Task SaveAsync(string key, Stream content, CancellationToken ct = default) => _inner.SaveAsync(key, content, ct);
+
+        public Task<Stream?> OpenReadAsync(string key, CancellationToken ct = default) => _inner.OpenReadAsync(key, ct);
+
+        public Task DeleteAsync(string key, CancellationToken ct = default) =>
+            throw new IOException("simulated locked file");
     }
 
     private sealed class ThrowingSaveInterceptor : SaveChangesInterceptor

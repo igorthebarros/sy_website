@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(SyDbContext))]
-    [Migration("20261221144950_InitialAlbums")]
+    [Migration("20261221151707_InitialAlbums")]
     partial class InitialAlbums
     {
         /// <inheritdoc />
@@ -78,7 +78,7 @@ namespace Infrastructure.Persistence.Migrations
                     b.HasIndex("StorageKey")
                         .IsUnique();
 
-                    b.HasIndex("TelegramFileUniqueId")
+                    b.HasIndex("PhotoshootId", "TelegramFileUniqueId")
                         .IsUnique();
 
                     b.HasIndex("PhotoshootId", "UploadedAt");
@@ -98,12 +98,16 @@ namespace Infrastructure.Persistence.Migrations
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
-                        .HasColumnType("TEXT")
-                        .UseCollation("NOCASE");
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Name")
+                    b.HasIndex("NormalizedName")
                         .IsUnique();
 
                     b.ToTable("Photoshoots");

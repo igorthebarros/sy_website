@@ -1,3 +1,5 @@
+using System.Text;
+
 namespace Infrastructure.Persistence
 {
     /// <summary>
@@ -7,9 +9,30 @@ namespace Infrastructure.Persistence
     /// </summary>
     public class Photoshoot
     {
+        private string _name = string.Empty;
+
         public int Id { get; set; }
-        public string Name { get; set; } = string.Empty;
+
+        public string Name
+        {
+            get => _name;
+            set
+            {
+                _name = value;
+                NormalizedName = NormalizeKey(value);
+            }
+        }
+
+        /// <summary>
+        /// Case-insensitive lookup key (Unicode-aware, unlike SQLite's NOCASE which only folds A–Z),
+        /// so "Ágata" and "ágata" are the same album. Unique.
+        /// </summary>
+        public string NormalizedName { get; set; } = string.Empty;
+
         public DateTime CreatedAt { get; set; }
         public List<Photo> Photos { get; set; } = new();
+
+        public static string NormalizeKey(string name) =>
+            name.Normalize(NormalizationForm.FormC).ToUpperInvariant();
     }
 }
