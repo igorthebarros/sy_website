@@ -51,6 +51,11 @@ namespace API.Controllers
                 Response.Headers.CacheControl = ImmutableCacheControl;
                 return File(stream, file.ContentType);
             }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                // The visitor left the page: nobody is waiting for this response.
+                return StatusCode(AlbumsController.ClientClosedRequest);
+            }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Failed to serve photo {PhotoId}", id);
