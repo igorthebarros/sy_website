@@ -1,0 +1,68 @@
+/* ================================
+   ALBUM PAGES
+================================ */
+.page {
+  min-height: 70vh;
+  padding-top: 120px; /* clear the fixed navbar */
+  text-align: center;
+}
+
+.page-title {
+  margin-bottom: 12px;
+}
+
+.page-subtitle {
+  margin: 0 0 40px;
+  color: #bbb;
+}
+
+.page-back {
+  display: inline-block;
+  margin-bottom: 24px;
+  color: var(--accent);
+  text-decoration: none;
+  letter-spacing: 1px;
+}
+
+.page-back:hover,
+.page-back:focus-visible {
+  text-decoration: underline;
+}
+
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.photo-grid img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  display: block;
+  cursor: zoom-in;
+  border-radius: 4px;
+  background: #1d1d1d;
+  transition: opacity 0.3s ease;
+}
+
+.photo-grid img:hover {
+  opacity: 0.85;
+}
+
+@media (max-width: 900px) {
+  .photo-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .page {
+    padding-top: 100px;
+  }
+
+  .photo-grid {
+    grid-template-columns: 1fr;
+  }
+}

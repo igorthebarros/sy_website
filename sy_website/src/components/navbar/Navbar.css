@@ -19,6 +19,15 @@
   white-space: nowrap;
 }
 
+/* The brand is a link home; override the large section-heading .gold style. */
+.navbar .brand {
+  margin: 0;
+  font-family: "Playfair Display", serif;
+  font-size: 1.3rem;
+  letter-spacing: 2px;
+  text-decoration: none;
+}
+
 .nav-links {
   display: flex;
   gap: 20px;
