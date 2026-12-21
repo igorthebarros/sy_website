@@ -65,4 +65,14 @@ public class TelegramRequestTests
         Assert.NotNull(response);
         Assert.Equal("photos/file_1.jpg", response.Result.FilePath);
     }
+
+    [Fact]
+    public void TelegramRequest_DeserializesDocumentFileSize()
+    {
+        var payload = """{ "update_id": 1, "message": { "message_id": 2, "document": { "file_id": "d", "file_size": 123 } } }""";
+
+        var update = JsonSerializer.Deserialize<TelegramRequest>(payload);
+
+        Assert.Equal(123, update?.Message?.Document?.FileSize);
+    }
 }

@@ -9,6 +9,14 @@ namespace Infrastructure.Persistence
         /// <summary>Relative key in <c>IPhotoStorage</c>, e.g. "album/3f2c....jpg". Never public.</summary>
         public string StorageKey { get; set; } = string.Empty;
 
+        /// <summary>Relative key of the reduced thumbnail (≤ 600 px). Null for rows stored before Wave 4.</summary>
+        public string? ThumbnailKey { get; set; }
+
+        /// <summary>Display variant width/height in pixels. Null for rows stored before Wave 4.</summary>
+        public int? Width { get; set; }
+
+        public int? Height { get; set; }
+
         /// <summary>File name as sent in Telegram (documents only).</summary>
         public string? OriginalFileName { get; set; }
 
