@@ -347,6 +347,49 @@ public class TelegramServiceTests : IDisposable
         Assert.Empty(PhotoRows());
     }
 
+    [Theory]
+    [InlineData(20L * 1024 * 1024)]
+    [InlineData(null)]
+    public async Task Webhook_DocumentAtOrWithoutSizeIsAccepted(long? size)
+    {
+        var update = DocumentUpdate("doc-ok", "ok.jpg");
+        update.Message!.Document!.FileSize = size;
+
+        await CreateService().Webhook(update);
+
+        Assert.Single(PhotoRows());
+        Assert.Contains(_client.Calls, c => c.Contains("getFile"));
+        Assert.Contains(_client.SentMessages, m => m.Text.Contains("uploaded successfully"));
+    }
+
+    [Fact]
+    public async Task Webhook_ThumbnailSaveFailureRemovesDisplayFileAndReportsFailure()
+    {
+        var storage = new ThrowingThumbnailStorage(new LocalPhotoStorage(_storagePath));
+
+        await CreateService(storage: storage).Webhook(PhotoUpdate("photo-1"));
+
+        Assert.Empty(AllFilesIn("default"));
+        Assert.Empty(PhotoRows());
+        Assert.Contains(_client.SentMessages, m => m.Text.Contains("Failed to save the photo."));
+    }
+
+    private sealed class ThrowingThumbnailStorage : IPhotoStorage
+    {
+        private readonly IPhotoStorage _inner;
+
+        public ThrowingThumbnailStorage(IPhotoStorage inner) => _inner = inner;
+
+        public Task SaveAsync(string key, Stream content, CancellationToken ct = default) =>
+            key.EndsWith("_thumb.jpg", StringComparison.Ordinal)
+                ? throw new IOException("simulated disk full")
+                : _inner.SaveAsync(key, content, ct);
+
+        public Task<Stream?> OpenReadAsync(string key, CancellationToken ct = default) => _inner.OpenReadAsync(key, ct);
+
+        public Task DeleteAsync(string key, CancellationToken ct = default) => _inner.DeleteAsync(key, ct);
+    }
+
     [Fact]
     public async Task Webhook_DuplicateDeliveryIsStoredOnce()
     {

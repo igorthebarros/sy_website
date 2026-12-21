@@ -104,6 +104,25 @@ public static class TestImages
         return InsertSegment(jpeg, 0xE1, payload);
     }
 
+    /// <summary>Inserts a Photoshop APP13 segment with an IPTC by-line (author) record.</summary>
+    public static byte[] WithIptc(byte[] jpeg)
+    {
+        var author = Encoding.ASCII.GetBytes("Client Name");
+        // IPTC record 2, dataset 80 (By-line): 0x1C 0x02 0x50 + 2-byte length + value.
+        var iptc = new List<byte> { 0x1C, 0x02, 0x50, (byte)(author.Length >> 8), (byte)author.Length };
+        iptc.AddRange(author);
+        if (iptc.Count % 2 == 1) iptc.Add(0);
+
+        var resource = new List<byte>();
+        resource.AddRange("8BIM"u8.ToArray());
+        resource.AddRange(new byte[] { 0x04, 0x04, 0x00, 0x00 }); // IPTC-NAA resource, empty Pascal name (padded)
+        resource.AddRange(new[] { (byte)(iptc.Count >> 24), (byte)(iptc.Count >> 16), (byte)(iptc.Count >> 8), (byte)iptc.Count });
+        resource.AddRange(iptc);
+
+        var payload = "Photoshop 3.0\0"u8.ToArray().Concat(resource).ToArray();
+        return InsertSegment(jpeg, 0xED, payload);
+    }
+
     private static byte[] InsertSegment(byte[] jpeg, byte marker, byte[] payload)
     {
         var length = payload.Length + 2;

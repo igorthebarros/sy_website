@@ -71,9 +71,10 @@ public class SkiaPhotoProcessorTests
     [Fact]
     public void PersonalMetadata_IsRemoved()
     {
-        var input = TestImages.WithXmp(TestImages.WithExif(TestImages.Jpeg(100, 80), orientation: 1));
+        var input = TestImages.WithIptc(TestImages.WithXmp(TestImages.WithExif(TestImages.Jpeg(100, 80), orientation: 1)));
         Assert.True(TestImages.Contains(input, "Exif"));
         Assert.True(TestImages.Contains(input, "ns.adobe.com/xap"));
+        Assert.True(TestImages.Contains(input, "Photoshop 3.0"));
 
         var result = _processor.Process(input);
 
@@ -81,7 +82,8 @@ public class SkiaPhotoProcessorTests
         {
             Assert.False(TestImages.Contains(output, "Exif"), "EXIF (incl. GPS) must be removed");
             Assert.False(TestImages.Contains(output, "ns.adobe.com/xap"), "XMP must be removed");
-            Assert.False(TestImages.Contains(output, "Client Name"), "XMP author must be removed");
+            Assert.False(TestImages.Contains(output, "Photoshop 3.0"), "IPTC must be removed");
+            Assert.False(TestImages.Contains(output, "Client Name"), "XMP/IPTC author must be removed");
         }
     }
 
