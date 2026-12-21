@@ -1,10 +1,8 @@
+import { apiUrl } from "../config";
 import type { InstagramPost } from "../models/InstagramPost";
 
-const API_BASE_URL = import.meta.env.VITE_API_URL;
-
 export async function getInstagramPosts(): Promise<InstagramPost[]> {
-  const response = await fetch(`${API_BASE_URL}/instagram/posts`);
-  console.log("Aqui ó: ", response);
+  const response = await fetch(apiUrl("/instagram/posts"));
 
   if (!response.ok) {
     throw new Error("Failed to fetch Instagram posts");

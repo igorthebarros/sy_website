@@ -1,4 +1,5 @@
 import { FaEnvelope, FaInstagram, FaWhatsapp } from "react-icons/fa6";
+import { CONTACT_EMAIL, INSTAGRAM_URL, WHATSAPP_URL } from "../../config";
 import "./Footer.css";
 
 export default function Footer() {
@@ -6,7 +7,7 @@ export default function Footer() {
     <footer className="footer">
       <div className="footer-icons">
         <a
-          href="https://instagram.com/syellapinheiro.co"
+          href={INSTAGRAM_URL}
           target="_blank"
           rel="noreferrer"
         >
@@ -14,14 +15,14 @@ export default function Footer() {
         </a>
 
         <a
-          href="https://wa.me/5541988258888"
+          href={WHATSAPP_URL}
           target="_blank"
           rel="noreferrer"
         >
           <FaWhatsapp />
         </a>
 
-        <a href="mailto:syellapinheiro@gmail.com">
+        <a href={`mailto:${CONTACT_EMAIL}`}>
           <FaEnvelope />
         </a>
       </div>
