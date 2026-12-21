@@ -216,6 +216,8 @@ Update the action plan (Wave 4 checklist + status), the testing checklist, PROJE
 
 ## Pending content (from the photographer, not blocking the build)
 
+Tracked, with status and placeholders, in `markdowns/open-questions-photographer.md`. That file is updated at every step until the testing phase.
+
 - A real hero/share photo to replace `public/sponge.png`.
 - The city or region served, for the meta description.
 - (Existing) real About text and photos, and testimonials.
