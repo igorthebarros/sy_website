@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Serve reduced-quality photo variants (display + thumbnail, metadata stripped, originals discarded) and show the albums on the website: a home section right after the Hero, an all-albums page, and album pages with zoom and a WhatsApp call to action.
+**Goal:** Serve reduced-quality photo variants (display + thumbnail, metadata stripped, originals discarded) and show the albums after About on the home page, plus an all-albums page and album pages with zoom and a WhatsApp call to action.
 
 **Architecture:**
 - **Backend:** an `IPhotoProcessor` in Infrastructure (ImageSharp 3.1.12) turns downloaded bytes into display and thumbnail JPEGs. `TelegramService` stores both and never the original. The public API adds a thumbnail endpoint and new DTO fields.
@@ -26,7 +26,7 @@
 - Storage keys: display `{album}/{guid:N}.jpg`, thumbnail `{album}/{guid:N}_thumb.jpg`. The original bytes are never written.
 - Telegram bot download limit: **20 MB** (`20 * 1024 * 1024` bytes). The reply for a document over the limit is exactly `⚠️ File too large for the bot (max 20 MB). Please export a smaller version.`
 - The Wave 3 guarantees still hold:
-  - no internal album name in any public response, URL, `alt` or title;
+  - the `/shoot` name is the public album title and appears in text, `alt` and page titles; storage keys remain private and URLs stay ID-based;
   - `default` and empty albums are hidden;
   - duplicates are detected per album;
   - Telegram failures reply instead of returning 500.
@@ -34,14 +34,13 @@
 
 **Frontend**
 - The UI text is **Portuguese**. These strings are exact:
-  - `Álbuns`, `Ver todos os álbuns`, `Álbum {id}`, `{n} fotos` / `1 foto`
+  - `Álbuns`, `Ver todos os álbuns`, the public `/shoot` name, `{n} fotos` / `1 foto`
   - `Carregando fotos…`, `Álbum não encontrado`, `Não foi possível carregar o álbum agora.`, `Novos álbuns em breve.`
   - `← Voltar aos álbuns`, `Gostou deste trabalho? Fale comigo no WhatsApp`
-  - `Últimos trabalhos`, `Não foi possível carregar a galeria agora.`
 - Dates use pt-BR long format in the **`America/Sao_Paulo`** time zone (e.g. `21 de dezembro de 2026`).
 - WhatsApp: `https://wa.me/5541988258888`. This is the footer's number (open question O1).
 - The API base is `VITE_API_URL` with trailing slashes removed. API URLs are relative and get prefixed.
-- `document.title` on an album page is `Álbum {id} — Syella Pinheiro`.
+- `document.title` on an album page uses its public `/shoot` name followed by `— Syella Pinheiro`.
 - Content placeholders are marked `TODO(content)` and listed in `markdowns/open-questions-photographer.md`. Every new one is added there.
 - Commits are authored by the repo-local identity (personal account) and end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 
@@ -203,8 +202,8 @@
     - `export function formatAlbumDate(isoUtc: string, timeZone = "America/Sao_Paulo"): string`;
     - `export function formatPhotoCount(n: number): string`, which gives `"1 foto"` or `"{n} fotos"`.
   - `AlbumCard({ album }: { album: Album })`:
-    - a `Link` to `/albums/{id}` wrapping a cover `<img loading="lazy" alt="Capa do Álbum {id}">`;
-    - an `<h3>Álbum {id}</h3>`, the date and the count.
+    - a `Link` to `/albums/{id}` wrapping a cover `<img loading="lazy" alt="Capa de {name}">`;
+    - an `<h3>{name}</h3>`, the date and the count.
   - `AlbumGrid({ albums }: { albums: Album[] })`: a responsive grid of cards. It has 3, 2 or 1 columns at more than 900 px, 600–900 px, and under 600 px.
   - `AlbumsSection()`: `<section id="albums">` with the heading `Álbuns`. It fetches once and renders the first 6. It shows the `Ver todos os álbuns` link to `/albums` only when there are more than 6. It renders **nothing** (returns `null`) while loading, on error, or when the list is empty.
 
@@ -216,7 +215,7 @@
   - `AlbumsSection hides the see-all link with 6 or fewer`.
   - `AlbumsSection renders nothing when the API fails`: `getAlbums` is mocked to reject → `container` is empty.
   - `AlbumsSection renders nothing when there are no albums`.
-  - `AlbumCard links to /albums/{id} and shows "Álbum {id}"`.
+  - `AlbumCard links to /albums/{id} and shows the public /shoot name`.
 
   Render inside a `MemoryRouter`, and mock `../../services/AlbumService` with `vi.mock`.
 - [ ] **Step 2: Run and see them fail** with `npm test`.
@@ -236,13 +235,13 @@
 - Produces:
   - `App()`: `<Routes>` with `/` → `HomePage`, `/albums` → `AlbumsPage`, `/albums/:id` → `AlbumPage` and `*` → `<Navigate to="/" replace />`. `Navbar` and `Footer` render on every route.
   - `HomePage()`:
-    - renders Hero, AlbumsSection, About and the Instagram `Gallery`, in that order;
+    - renders Hero, About, then AlbumsSection; the Instagram `Gallery` is not rendered on the homepage (decision updated 2026-12-27);
     - on mount, and whenever `location.hash` changes, calls `document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: "smooth" })`.
   - `AlbumsPage()`: heading `Álbuns`, `AlbumGrid` with all albums, the empty state `Novos álbuns em breve.`, and loading and error states.
   - `AlbumPage()`:
     - parses `:id` with `Number`; a non-integer or ≤ 0 shows `Álbum não encontrado` **without fetching**;
-    - heading `Álbum {id}`;
-    - a `PhotoProvider` grid: a thumbnail `<img>` with `alt="Foto {n} do Álbum {id}"` inside a `PhotoView src={photo.url}`. When width/height are present, they go on the `<img>` to avoid layout shift;
+    - heading with the public `/shoot` name;
+    - a `PhotoProvider` grid: a thumbnail `<img>` with `alt="Foto {n} de {name}"` inside a `PhotoView src={photo.url}`. When width/height are present, they go on the `<img>` to avoid layout shift;
     - the `← Voltar aos álbuns` link to `/albums`;
     - `WhatsAppCta` at the end;
     - sets `document.title`.

@@ -1,6 +1,6 @@
 # Testing Checklist
 
-> Last updated: 2026-12-21 (Wave 3)
+> Last updated: 2026-12-21 (Wave 4 complete; Wave 6 in progress)
 > Scope: Current project testability baseline and repeatable PR validation checklist.
 
 ## Purpose
@@ -14,12 +14,17 @@ Update it every time a PR is merged so the team always knows what is tested, wha
 
 - Backend build: PASS (`dotnet build sy_api/sy_api.slnx`, 0 errors).
 - Backend unit tests: PASS (`dotnet test sy_api/Tests/Tests.csproj`) with **112** passed tests (98 after Wave 4 + 14 from the minor follow-ups). Release build and `dotnet publish -c Release`: PASS.
-- Frontend unit tests: PASS (`npm test` in `sy_website`, Vitest) with **40** passed tests in 6 files. `npm audit`: 0 vulnerabilities (dev tools included).
+- Frontend unit tests: PASS (`npm test` in `sy_website`, Vitest) with **40** passed tests in 6 files. `npm audit`: 2 high-severity vulnerabilities reported on 2026-12-21 (`npm ci`).
 - Frontend type check: PASS (`npx tsc -p tsconfig.app.json --noEmit`); lint: PASS (`npm run lint`, 0 problems).
 - API runtime smoke (Development): PASS (`GET /swagger/v1/swagger.json` returned 200).
 - Telegram webhook smoke: PASS (`POST /api/telegram/webhook` without the secret header, or with a wrong one, returned 401).
 - Wave 3 runtime smoke (2026-12-21): PASS. On startup the API created `sy.db` and applied the `InitialAlbums` migration; `GET /api/albums` → `200 []`; `GET /api/albums/9999/photos` → `404`; `GET /api/photos/9999/content` → `404`; `GET /api/albums/abc/photos` → `404`.
 - Frontend production build: PASS (`npm run build`, 2026-12-21).
+- Docker images: PASS (`docker build` API and frontend, 2026-12-21).
+- Docker Compose runtime: PASS (2026-12-21). API `/healthz` is healthy, `/api/albums` returns `200 []`, `/albums/abc` serves the SPA fallback, and the web site serves on port 8080.
+- Project test runner: [scripts/Test-Project.ps1](../scripts/Test-Project.ps1) added and verified end-to-end on 2026-12-21. Backend 112 tests, frontend 40 tests, build/lint, Docker build, health, Albums API, SPA routes, and Telegram secret rejection pass.
+- Manual integration procedure: [Manual End-to-End Testing Guide](manual-end-to-end-testing.md) for real Telegram, SQLite, image processing, restart persistence and website verification.
+- Wave 6 container/CI files: API and frontend Dockerfiles, Compose, nginx SPA proxy, and three GitHub Actions workflows added (2026-12-21).
 - Wave 4 runtime smoke (2026-12-21, API + `npm run dev` with `VITE_API_URL=http://localhost:5033`, browser pane, desktop and 375 px mobile): PASS.
   - The API applied `AddPhotoVariants` on startup.
   - `/` shows the Hero with its scroll cue; the Albums section is hidden with an empty DB.
@@ -58,7 +63,7 @@ Unit and controller tests on in-memory SQLite (the real migrations are applied) 
 | Schema: case-insensitive unique album name (normalized, accent-aware), `file_unique_id` unique per album, cascade delete | `SyDbContextTests` (4) |
 | Album names sanitized; active album per chat, survives a new context (restart), same name in another case reuses the album | `AlbumNamesTests` (4), `AlbumStoreTests` (5) |
 | Telegram → DB: photo row, PNG document, same-named documents don't overwrite, non-image documents rejected, duplicate delivery stored once, DB failure removes the file, photo after restart lands in the chosen album | `TelegramServiceTests` (+8 new) |
-| Public API: `default`/empty albums hidden, ordering, cover photo, no internal names in JSON, 404s, content type + cache header, missing file → 404 | `AlbumQueryServiceTests` (5), `AlbumApiControllerTests` (6) |
+| Public API: `default`/empty albums hidden, public `/shoot` names, ordering, cover photo, 404s, content type + cache header, missing file → 404 | `AlbumQueryServiceTests` (5), `AlbumApiControllerTests` (6) |
 
 ### Automated Wave 4 coverage (added 2026-12-21)
 
@@ -69,7 +74,7 @@ Unit and controller tests on in-memory SQLite (the real migrations are applied) 
 | API: thumbnail endpoint (with legacy fallback and 404), cover URL is the thumbnail, `thumbnailUrl`/`width`/`height` in photo DTOs | `AlbumQueryServiceTests` (+3), `AlbumApiControllerTests` (+4) |
 | Frontend service: URL joining with trailing slash, prefixing, 404 → null, errors | `AlbumService.test.ts` (5) |
 | Frontend UI: São Paulo date (02:30Z case), singular/plural, home section (max 6, "Ver todos", hidden on error/empty), card link | `format.test.ts` (4), `AlbumsSection.test.tsx` (5) |
-| Frontend pages: album photos + back link + WhatsApp CTA + title, not found (API null and `/albums/abc` without fetching), error; unknown route → home; navbar links; footer `#contact`; hash scroll; Hero scroll cue | `AlbumPage.test.tsx` (4), `App.test.tsx` (4), `Hero.test.tsx` (1) |
+| Frontend pages: album photos + back link + WhatsApp CTA + title, not found (API null and `/albums/abc` without fetching), error; unknown route → home; navbar links; homepage section order and no Instagram gallery; footer `#contact`; hash scroll; Hero scroll cue | `AlbumPage.test.tsx` (4), `App.test.tsx`, `Hero.test.tsx` (1) |
 
 ### Testable now
 

@@ -8,8 +8,7 @@ import "./Albums.css";
 const HOME_ALBUM_LIMIT = 6;
 
 /**
- * Albums right after the Hero, so visitors see the work first.
- * Renders nothing while loading, on error, or when there are no public albums yet.
+ * Renders the latest albums, and nothing while loading, on error, or when no public albums exist.
  */
 export default function AlbumsSection({ onSettled }: { onSettled?: () => void } = {}) {
   const [albums, setAlbums] = useState<Album[] | null>(null);

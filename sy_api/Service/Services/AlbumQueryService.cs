@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Service.Services
 {
-    public record AlbumSummary(int Id, DateTime CreatedAt, int PhotoCount, int CoverPhotoId);
+    public record AlbumSummary(int Id, string Name, DateTime CreatedAt, int PhotoCount, int CoverPhotoId);
 
     public record PhotoSummary(int Id, DateTime UploadedAt, int? Width, int? Height);
 
@@ -11,7 +11,7 @@ namespace Service.Services
 
     /// <summary>
     /// Read model for the public portfolio. An album is public when it is not the
-    /// <c>default</c> album and has at least one photo. Internal album names are never returned.
+    /// <c>default</c> album and has at least one photo. Its <c>/shoot</c> name is its public title.
     /// </summary>
     public interface IAlbumQueryService
     {
@@ -49,6 +49,7 @@ namespace Service.Services
                 .ThenByDescending(a => a.Id)
                 .Select(a => new AlbumSummary(
                     a.Id,
+                    a.Name,
                     a.CreatedAt,
                     a.Photos.Count,
                     a.Photos.OrderBy(p => p.UploadedAt).ThenBy(p => p.Id).Select(p => p.Id).First()))

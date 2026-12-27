@@ -4,6 +4,8 @@ using Infrastructure.Persistence;
 using Infrastructure.Storage;
 using Infrastructure.Telegram;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.RateLimiting;
+using System.Threading.RateLimiting;
 using MetaService.Services;
 using Service.Services;
 
@@ -14,6 +16,20 @@ builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+builder.Services.AddResponseCaching();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("public", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 60,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+});
 builder.Services.AddTransient<IInstagramService, InstagramService>();
 builder.Services.AddScoped<IAlbumStore, AlbumStore>();
 builder.Services.AddScoped<IAlbumQueryService, AlbumQueryService>();
@@ -102,7 +118,10 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors("AllowReact");
-app.UseHttpsRedirection();
+app.UseResponseCaching();
+app.UseRateLimiter();
 app.UseAuthorization();
-app.MapControllers();
+app.MapGet("/healthz", () => Results.Ok(new { status = "healthy" }))
+    .AllowAnonymous();
+app.MapControllers().RequireRateLimiting("public");
 app.Run();

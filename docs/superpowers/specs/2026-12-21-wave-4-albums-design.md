@@ -17,7 +17,7 @@ The user decided that the site **must not serve original photos**: originals are
 
    Both are auto-oriented (EXIF orientation applied), have **personal metadata stripped** (EXIF, including GPS, plus IPTC and XMP), **keep the ICC colour profile** (it holds no personal data, and dropping it would shift Adobe RGB/P3 colours), and are never upscaled.
 2. **Backend, API.** Expose thumbnail and display URLs plus display dimensions so the site can lay out grids without layout shift.
-3. **Frontend home (option B, user decision).** An **Albums section right after the Hero**, before About, showing the **6 most recent albums**, with a "Ver todos os álbuns" link. The Hero gets a scroll cue.
+3. **Frontend home.** The section order was updated per user decision (2026-12-27): Hero, About, then an **Albums section** showing the **6 most recent albums**, with a "Ver todos os álbuns" link. The Hero gets a scroll cue.
 4. **Frontend pages.** `/albums` lists all albums. `/albums/:id` shows the photo grid with zoom (`react-photo-view`) and ends with a **WhatsApp call to action**.
 5. **Conversion basics.**
    - "Contato" is reachable from the navbar.
@@ -27,7 +27,7 @@ The user decided that the site **must not serve original photos**: originals are
 ## Non-goals
 
 - Testimonials section, analytics, real About content (needs content from the photographer).
-- Album titles or captions. Albums stay "Álbum {id}" (the Wave 3 decision; the internal name is never public).
+- Separate album titles or captions. The `/shoot` name is used as the public title (decision updated 2026-12-27).
 - Paging, filtering, search.
 - Production hosting and SPA deep-link fallback on the server (Wave 6). Vite dev already handles deep links.
 - Re-processing the photos stored during Wave 3 manual tests (see "Existing data").
@@ -37,7 +37,7 @@ The user decided that the site **must not serve original photos**: originals are
 
 - Serving an original or any file larger than the display variant.
 - Leaking personal photo metadata, especially **GPS location**, camera serial or author fields, through public images.
-- Exposing internal album names (from `/shoot`) anywhere: text, `alt`, URL, page title.
+- Exposing storage keys or client/location fields. The `/shoot` name is intentionally used for public album text, `alt` text and page titles; photo URLs remain ID-based.
 - A home page that is heavy on mobile: covers and grids must load thumbnails only.
 - Showing an empty "Álbuns" heading when there are no public albums yet.
 
@@ -50,7 +50,7 @@ The user decided that the site **must not serve original photos**: originals are
   - We did **not** verify the 4.x terms, so do not upgrade to 4.x without re-checking the license.
   - Fallback if the license is unacceptable: SkiaSharp (MIT).
 - All Wave 3 guarantees remain:
-  - public endpoints never return the internal album name;
+  - `GET /api/albums` returns the `/shoot` name as the public album title;
   - the `default` and empty albums stay hidden;
   - duplicates are detected per album;
   - failures reply to Telegram instead of returning 500.
@@ -72,9 +72,9 @@ The user decided that the site **must not serve original photos**: originals are
 | | Approach | Trade-off |
 |---|---|---|
 | A | Separate `/albums` page reachable from the menu | Visitors who land on the home rarely click into a page they don't know is worth it. |
-| **B** | **Albums section on the home right after the Hero, plus album pages** | The work is seen immediately. Slightly more home layout work. |
+| **B** | **Albums section after About on the home, plus album pages** | Matches the updated home order selected by the photographer on 2026-12-27. |
 
-**Chosen: B** (user decision, backed by the attention research in the research doc).
+**Chosen: B** (user decision, updated 2026-12-27).
 
 ## Design
 
@@ -129,7 +129,7 @@ They are nullable so rows from Wave 3 manual tests stay valid.
   - "Álbuns" → `/albums`. This page always exists, even when the home section is hidden.
   - "Sobre" → `/#about`.
   - "Contato" → `/#contact`.
-  - The old "Projetos" link (to the Instagram section) is **removed**. Instagram stays on the home and in the footer icon.
+  - The old "Projetos" link (to the Instagram section) is **removed**. The Instagram gallery is no longer rendered on the home (decision 2026-12-27); Instagram remains available through the footer icon.
   - The home scrolls to the hash on load.
 - The footer gets `id="contact"`, because today no element has it and the "Contato" link is dead.
 
@@ -143,18 +143,18 @@ They are nullable so rows from Wave 3 manual tests stay valid.
 - Shows the first 6 albums from `getAlbums()` (the API orders them newest first).
 - Section heading "Álbuns".
 - Cards in a grid: 3 columns on desktop, 2 on tablet, 1 on phone.
-- **Hidden entirely** when the list is empty or the request fails. The Instagram section still renders.
+- **Hidden entirely** when the list is empty or the request fails. About and the footer remain visible.
 - "Ver todos os álbuns" → `/albums`, shown only when there are more than 6 albums.
 
 **Album card.**
 - Cover: `coverPhotoUrl` thumbnail, `loading="lazy"`, fixed aspect ratio (4:3, `object-fit: cover`).
-- Label "Álbum {id}".
+- Label with the public name supplied after `/shoot`.
 - Date formatted in pt-BR (e.g. "21 de dezembro de 2026") from the UTC `createdAt`, **in the `America/Sao_Paulo` timezone** (my call: the business is in Brazil, so an album created at 22:00 local time must not show the next day). Tests pass the timezone explicitly so they give the same result on every machine.
 - "{n} fotos" ("1 foto" when there is one).
 - The whole card links to `/albums/{id}`.
 
 **Album page.**
-- Heading "Álbum {id}", with the date and photo count.
+- Heading with the public `/shoot` name, date and photo count.
 - Grid of thumbnails using `width`/`height` for the aspect ratio when present.
 - `PhotoProvider`/`PhotoView` with `src` = display `url` for zoom.
 - "← Voltar aos álbuns" link.
@@ -163,7 +163,7 @@ They are nullable so rows from Wave 3 manual tests stay valid.
   - loading: "Carregando fotos…";
   - 404: "Álbum não encontrado", with a link home;
   - other errors: "Não foi possível carregar o álbum agora."
-- `document.title` = "Álbum {id} — Syella Pinheiro".
+- `document.title` uses the public `/shoot` name followed by "— Syella Pinheiro".
 
 **All-albums page.**
 - The same card grid with every album.
@@ -173,7 +173,7 @@ They are nullable so rows from Wave 3 manual tests stay valid.
 - A scroll cue (down arrow) linking to `#albums`.
 - Resolve the responsive TODO.
 
-**Instagram gallery.** Headings and states move to Portuguese ("Últimos trabalhos", "Carregando fotos…", "Não foi possível carregar a galeria agora."). Its behaviour is unchanged.
+**Instagram gallery component.** It remains in source but is not rendered on the homepage, avoiding duplication with Telegram albums.
 
 **SEO (`index.html`).**
 - `lang="pt-BR"`.
@@ -181,7 +181,7 @@ They are nullable so rows from Wave 3 manual tests stay valid.
 - `meta description`. The city or region is pending, so leave a clearly marked placeholder.
 - `og:title` and `og:description`.
 - `og:image`: `public/sponge.png` (also the hero background) is a **placeholder meme, not a photo**, and must not become the image prospects see in WhatsApp previews. Until the photographer provides a real hero/share photo, omit `og:image` and keep the current hero background with a `TODO(content)` comment. The production domain for the absolute `og:image` URL comes in Wave 6.
-- `alt` texts use "Foto N do Álbum {id}", never internal names.
+- `alt` texts identify the photo using its public `/shoot` album title.
 
 ### Tests
 
@@ -207,7 +207,7 @@ They are nullable so rows from Wave 3 manual tests stay valid.
 - `AlbumService`: URL prefixing, and 404 → `null`;
 - `AlbumCard`: label, pt-BR date, singular and plural photo count, link target;
 - Albums section: hidden when empty or on error, at most 6 cards, "Ver todos" only when there are more than 6;
-- Album page: not-found state, WhatsApp call to action present, no internal-name leak (internal names never reach the client).
+- Album page: not-found state, public `/shoot` title, WhatsApp call to action present.
 
 **Manual.** Real Telegram upload of a large original sent as a file. Check that the display file is ≤ 2048 px with no EXIF/GPS (inspect the file), the home shows the album, and zoom works on a phone viewport.
 

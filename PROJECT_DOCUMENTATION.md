@@ -291,8 +291,8 @@ sy_api/
   - Professional presentation
 - **Structure:** Text column + image column layout
 
-### 4. **Gallery Section** (`src/components/gallery/Gallery.tsx`)
-**Purpose:** Dynamic Instagram photo gallery
+### 4. **Instagram Gallery Component** (`src/components/gallery/Gallery.tsx`)
+**Status:** Retained in source but not rendered on the homepage; the albums section is the site's photo gallery.
 - **Features:**
   - Fetches real Instagram posts via API
   - Displays up to 12 high-quality photos
@@ -903,11 +903,11 @@ The [manual local integration record](markdowns/testing-checklist.md#manual-loca
 
 ### Public Album API (Waves 3 and 4)
 
-Read-only endpoints for the public portfolio. An album is **public** when it is not the `default` album and has at least one photo. The internal album name typed in `/shoot` may contain client names, so it is **never returned**; albums are identified by numeric id only (the website builds labels such as "Álbum 12" from it). Photo URLs use photo ids, never storage paths.
+Read-only endpoints for the public portfolio. An album is **public** when it is not the `default` album and has at least one photo. The name typed in `/shoot` is the public album title; the photographer accepts that this name is displayed on the website. Photo URLs use photo ids, never storage paths.
 
 | Route | Response |
 |---|---|
-| `GET /api/albums` | `200` — `[{ "id", "createdAt", "photoCount", "coverPhotoUrl" }]`, newest first. The cover is the earliest uploaded photo's **thumbnail**. |
+| `GET /api/albums` | `200` — `[{ "id", "name", "createdAt", "photoCount", "coverPhotoUrl" }]`, newest first. `name` is the public title supplied after `/shoot`. The cover is the earliest uploaded photo's **thumbnail**. |
 | `GET /api/albums/{id}/photos` | `200` — `[{ "id", "url", "thumbnailUrl", "width", "height", "uploadedAt" }]` in upload order. `url` is the display file and `thumbnailUrl` the thumbnail. `width`/`height` are the display size, or `null` for photos stored before Wave 4. `404` if the album does not exist or is not public. |
 | `GET /api/photos/{id}/content` | The display image with its stored `Content-Type` and `Cache-Control: public, max-age=31536000, immutable`. `404` if the photo does not exist, belongs to a non-public album, or its file is missing on disk. |
 | `GET /api/photos/{id}/thumbnail` | The thumbnail (falls back to the display file for photos stored before Wave 4), with the same visibility, `404` and cache rules as `/content`. |
@@ -920,12 +920,12 @@ The React site (`sy_website`) uses `react-router-dom`:
 
 | Route | Page |
 |---|---|
-| `/` | Hero (with a scroll cue), **Álbuns** section (6 most recent, "Ver todos os álbuns" when there are more), Sobre, Instagram ("Últimos trabalhos"). The Albums section is hidden when there are no public albums or the API fails. |
+| `/` | Hero (with a scroll cue), Sobre, then **Álbuns** (6 most recent, "Ver todos os álbuns" when there are more). The Albums section is hidden when there are no public albums or the API fails. |
 | `/albums` | All albums in a grid ("Novos álbuns em breve." when empty). |
 | `/albums/:id` | Thumbnail grid. Clicking a photo opens the display version with zoom (`react-photo-view`). Ends with "Gostou deste trabalho? Fale comigo no WhatsApp". A non-numeric or unknown id shows "Álbum não encontrado". |
 | anything else | Redirects to `/`. |
 
-- Albums are labelled "Álbum {id}". Dates are shown in pt-BR, in `America/Sao_Paulo` time.
+- Albums use the public name supplied after `/shoot` as their title. Dates are shown in pt-BR, in `America/Sao_Paulo` time.
 - The navbar links are Álbuns (`/albums`), Sobre (`/#about`) and Contato (`/#contact`, the footer). The home scrolls to the hash.
 - `src/config.ts` holds `apiUrl()` (prefixes `VITE_API_URL`, tolerating a trailing slash) and the contact links.
 - Frontend tests: `npm test` (Vitest + React Testing Library + jsdom).

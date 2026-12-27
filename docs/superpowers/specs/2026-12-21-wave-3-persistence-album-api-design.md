@@ -31,7 +31,7 @@ Wave 3 makes every Telegram upload a **durable, queryable record** and exposes a
 
 ## Anti-goals (would be a failure even if it works)
 
-- Exposing **client identity** publicly: no client/location fields, and the internal album name from `/shoot` never appears in any public response (also not in photo URLs — they use photo ids, not storage keys).
+- Exposing **client/location fields** publicly. The photographer-approved `/shoot` name is the public album title; photo URLs still use photo ids, not storage keys.
 - Serving **any file that is not a registered photo** (no directory browsing, no path-based access, no path traversal).
 - Showing **accidental uploads** publicly: photos sent without `/shoot` (album `default`) and albums with no photos must not appear.
 - Serving non-image files (PDF, ZIP…) from a public portfolio.
@@ -58,7 +58,7 @@ Wave 3 makes every Telegram upload a **durable, queryable record** and exposes a
 ### Data model (EF Core, SQLite)
 
 - **Photoshoot** — `Id` (int PK), `Name` (sanitized album name, unique, case-insensitive), `CreatedAt` (UTC, first `/shoot`).
-  - **`Name` is internal only** (user decision): it is what the photographer types in `/shoot` and may contain client names, so it is **never returned by the public API**. Publicly an album is identified by its `Id`; the site (Wave 4) builds the visible label from it (e.g. "Álbum 12"). Ids can have gaps (hidden `default`/empty albums) — accepted.
+  - **`Name` is the public title** (decision updated 2026-12-27): it is what the photographer types in `/shoot` and is displayed on the website. `default` and empty albums remain hidden. Photo URLs continue to use the album's `Id`; gaps from hidden albums are accepted.
   - The handbook's `Client`/`Location` fields are **dropped** (public portfolio; nothing would populate them). `Date` = `CreatedAt`.
 - **Photo** — `Id` (int PK), `PhotoshootId` (FK, cascade), `StorageKey` (relative key, e.g. `wedding-ana/3f2c….jpg`, unique), `OriginalFileName` (nullable; document name as sent), `ContentType` (`image/jpeg` | `image/png` | `image/webp`), `SizeBytes`, `UploadedAt` (UTC), `TelegramFileUniqueId` (unique index).
   - **Dedup (my call):** Telegram re-delivers an update when the webhook times out or returns 5xx, and large originals make that likely. Before downloading, skip (and reply as saved) if a `Photo` with the same `file_unique_id` exists; the unique index is the backstop. Requires adding `file_unique_id` to `TelegramPhotoSize` and `TelegramDocument`.
@@ -103,7 +103,7 @@ Task DeleteAsync(string key, CancellationToken ct)
 
 - Storage: save/read/delete round-trip; traversal keys (`../x`, absolute paths) rejected.
 - TelegramService (SQLite in-memory + temp storage): `/shoot` upsert (same name twice → one album), active album survives a new service/context instance, photo → row + file, document image → row with `OriginalFileName`, same-named documents don't overwrite, non-image document rejected, DB failure removes the file, existing Wave 2 cases keep passing.
-- Album endpoints: ordering, `default`/empty excluded, 404s, content type + cache header on content endpoint, and the internal album name never appears in any response body.
+- Album endpoints: ordering, public `/shoot` name in album-list responses, `default`/empty excluded, 404s, content type + cache header on content endpoint, and storage keys never appear in responses.
 
 ### Docs
 

@@ -16,6 +16,7 @@ const getAlbumsMock = vi.mocked(getAlbums);
 function album(id: number): Album {
   return {
     id,
+    name: `Shoot ${id}`,
     createdAt: "2026-12-21T14:00:00Z",
     photoCount: 3,
     coverPhotoUrl: `http://api/api/photos/${id}/thumbnail`,
@@ -46,7 +47,7 @@ describe("AlbumsSection", () => {
 
     expect(await screen.findByRole("heading", { name: "Álbuns" })).toBeInTheDocument();
     expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(6);
-    expect(screen.queryByText("Álbum 7")).not.toBeInTheDocument();
+    expect(screen.queryByText("Shoot 7")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ver todos os álbuns" })).toHaveAttribute("href", "/albums");
   });
 
@@ -81,16 +82,16 @@ describe("AlbumsSection", () => {
 });
 
 describe("AlbumCard", () => {
-  it('links to /albums/{id} and shows "Álbum {id}"', () => {
+  it("links to /albums/{id} and displays the /shoot album name", () => {
     render(
       <MemoryRouter>
-        <AlbumCard album={{ ...album(12), photoCount: 1 }} />
+        <AlbumCard album={{ ...album(12), name: "Pexels", photoCount: 1 }} />
       </MemoryRouter>,
     );
 
     expect(screen.getByRole("link")).toHaveAttribute("href", "/albums/12");
-    expect(screen.getByRole("heading", { name: "Álbum 12" })).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "Capa do Álbum 12" })).toHaveAttribute(
+    expect(screen.getByRole("heading", { name: "Pexels" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Capa de Pexels" })).toHaveAttribute(
       "src",
       "http://api/api/photos/12/thumbnail",
     );

@@ -2,10 +2,9 @@ import { useCallback, useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import About from "../components/about/About";
 import AlbumsSection from "../components/albums/AlbumsSection";
-import Gallery from "../components/gallery/Gallery";
 import Hero from "../components/hero/Hero";
 
-/** Home: the work (albums) comes right after the Hero, before About. */
+/** Home section order: Hero, About, then albums. */
 export default function HomePage() {
   const { hash, key } = useLocation();
 
@@ -27,11 +26,9 @@ export default function HomePage() {
   return (
     <>
       <Hero />
-      {/* The albums appear after their request finishes and push later sections down:
-          scroll to the requested section again once they have settled. */}
-      <AlbumsSection onSettled={scrollToHash} />
       <About />
-      <Gallery />
+      {/* Albums load asynchronously and can shift the footer, so retry requested hash scrolling. */}
+      <AlbumsSection onSettled={scrollToHash} />
     </>
   );
 }

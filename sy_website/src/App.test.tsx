@@ -27,6 +27,7 @@ describe("App", () => {
   beforeEach(() => {
     vi.mocked(getAlbums).mockResolvedValue([]);
     vi.mocked(getInstagramPosts).mockResolvedValue([]);
+    vi.mocked(getInstagramPosts).mockClear();
     vi.mocked(Element.prototype.scrollIntoView).mockClear();
     vi.mocked(window.scrollTo).mockClear();
   });
@@ -54,6 +55,29 @@ describe("App", () => {
     expect(nav.querySelector('a[href="/albums"]')).toHaveTextContent("Álbuns");
     expect(nav.querySelector('a[href="/#about"]')).toHaveTextContent("Sobre");
     expect(nav.querySelector('a[href="/#contact"]')).toHaveTextContent("Contato");
+  });
+
+  it("puts Sobre before Álbuns and omits the Instagram gallery", async () => {
+    vi.mocked(getAlbums).mockResolvedValue([
+      {
+        id: 2,
+        name: "Pexels",
+        createdAt: "2026-12-21T14:00:00Z",
+        photoCount: 1,
+        coverPhotoUrl: "http://x/1",
+      },
+    ]);
+    const { container } = renderAt("/");
+
+    const albumsHeading = await screen.findByRole("heading", { name: "Pexels" });
+    const aboutHeading = screen.getByRole("heading", { name: "Sobre" });
+
+    expect(
+      aboutHeading.compareDocumentPosition(albumsHeading) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Últimos trabalhos" })).not.toBeInTheDocument();
+    expect(container.querySelector("#albums")).not.toBeNull();
+    expect(getInstagramPosts).not.toHaveBeenCalled();
   });
 
   it("footer is the contact anchor target", async () => {
@@ -105,7 +129,7 @@ describe("App", () => {
     const before = scrolledIds().length;
 
     await act(async () => {
-      resolveAlbums([{ id: 1, createdAt: "2026-12-21T14:00:00Z", photoCount: 2, coverPhotoUrl: "http://x/1" }]);
+      resolveAlbums([{ id: 1, name: "test-album", createdAt: "2026-12-21T14:00:00Z", photoCount: 2, coverPhotoUrl: "http://x/1" }]);
     });
 
     expect(await screen.findByRole("heading", { name: "Álbuns" })).toBeInTheDocument();

@@ -1,30 +1,26 @@
-# Acesse https://aka.ms/customizecontainer para saber como personalizar seu contêiner de depuração e como o Visual Studio usa este Dockerfile para criar suas imagens para uma depuração mais rápida.
-
-# Esta fase é usada durante a execução no VS no modo rápido (Padrão para a configuração de Depuração)
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
-USER $APP_UID
 WORKDIR /app
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/* \
+    && mkdir -p /app/data \
+    && chmod 0775 /app/data
 EXPOSE 8080
-EXPOSE 8081
 
-
-# Esta fase é usada para compilar o projeto de serviço
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
-COPY ["MetaAPI/MetaAPI.csproj", "MetaAPI/"]
-RUN dotnet restore "./MetaAPI/MetaAPI.csproj"
-COPY . .
-WORKDIR "/src/MetaAPI"
-RUN dotnet build "./MetaAPI.csproj" -c $BUILD_CONFIGURATION -o /app/build
+COPY ["sy_api/sy_api.slnx", "./sy_api/"]
+COPY ["sy_api/API/API.csproj", "./sy_api/API/"]
+COPY ["sy_api/Infrastructure/Infrastructure.csproj", "./sy_api/Infrastructure/"]
+COPY ["sy_api/Service/Service.csproj", "./sy_api/Service/"]
+COPY ["sy_api/Tests/Tests.csproj", "./sy_api/Tests/"]
+RUN dotnet restore "./sy_api/API/API.csproj" --source https://api.nuget.org/v3/index.json
+COPY sy_api ./sy_api
+WORKDIR /src/sy_api/API
+RUN dotnet publish "./API.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
 
-# Esta fase é usada para publicar o projeto de serviço a ser copiado para a fase final
-FROM build AS publish
-ARG BUILD_CONFIGURATION=Release
-RUN dotnet publish "./MetaAPI.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
-
-# Esta fase é usada na produção ou quando executada no VS no modo normal (padrão quando não está usando a configuração de Depuração)
 FROM base AS final
 WORKDIR /app
-COPY --from=publish /app/publish .
-ENTRYPOINT ["dotnet", "MetaAPI.dll"]
+COPY --from=build /app/publish .
+ENTRYPOINT ["dotnet", "API.dll"]

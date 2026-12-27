@@ -31,7 +31,7 @@ describe("AlbumService", () => {
   it("getAlbums requests /api/albums and prefixes cover urls", async () => {
     fetchMock.mockResolvedValue(
       jsonResponse([
-        { id: 12, createdAt: "2026-12-21T14:00:00Z", photoCount: 3, coverPhotoUrl: "/api/photos/5/thumbnail" },
+        { id: 12, name: "Pexels", createdAt: "2026-12-21T14:00:00Z", photoCount: 3, coverPhotoUrl: "/api/photos/5/thumbnail" },
       ]),
     );
 
@@ -41,6 +41,7 @@ describe("AlbumService", () => {
     expect(albums).toEqual([
       {
         id: 12,
+        name: "Pexels",
         createdAt: "2026-12-21T14:00:00Z",
         photoCount: 3,
         coverPhotoUrl: "http://localhost:5033/api/photos/5/thumbnail",

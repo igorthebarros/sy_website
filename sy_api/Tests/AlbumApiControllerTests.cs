@@ -10,9 +10,9 @@ namespace Tests;
 
 public class AlbumApiControllerTests : IDisposable
 {
-    private const string SecretAlbumName = "secret-client-name";
+    private const string AlbumDisplayName = "Pexels";
 
-    private readonly SeededAlbums _seed = new(olderName: SecretAlbumName);
+    private readonly SeededAlbums _seed = new(olderName: AlbumDisplayName);
 
     private readonly string _storageRoot =
         Path.Combine(Path.GetTempPath(), "sy-api-tests", Guid.NewGuid().ToString("N"));
@@ -47,15 +47,17 @@ public class AlbumApiControllerTests : IDisposable
     }
 
     [Fact]
-    public async Task GetAlbums_ReturnsDtosWithoutInternalNames()
+    public async Task GetAlbums_ReturnsPublicAlbumNames()
     {
         var result = Assert.IsType<OkObjectResult>(await NewAlbumsController().GetAlbums(CancellationToken.None));
 
         var json = JsonSerializer.Serialize(result.Value, new JsonSerializerOptions(JsonSerializerDefaults.Web));
 
         Assert.Contains("\"coverPhotoUrl\":\"/api/photos/", json);
-        Assert.DoesNotContain(SecretAlbumName, json);
-        Assert.DoesNotContain("newer", json);
+        Assert.Contains($"\"name\":\"{AlbumDisplayName}\"", json);
+        Assert.Contains("\"name\":\"newer\"", json);
+        Assert.DoesNotContain("\"name\":\"default\"", json);
+        Assert.DoesNotContain("\"name\":\"empty\"", json);
         Assert.DoesNotContain("older/", json);
     }
 
@@ -85,7 +87,7 @@ public class AlbumApiControllerTests : IDisposable
         var json = JsonSerializer.Serialize(result.Value, new JsonSerializerOptions(JsonSerializerDefaults.Web));
 
         Assert.Contains($"\"url\":\"/api/photos/{_seed.OlderFirst.Id}/content\"", json);
-        Assert.DoesNotContain(SecretAlbumName, json);
+        Assert.DoesNotContain(AlbumDisplayName, json);
     }
 
     [Fact]

@@ -1,6 +1,6 @@
 # Como um site de fotógrafo converte clientes, e como aplicar no SY Photography
 
-> **Data:** 2026-12-21 · **Atualizado:** 2026-12-21, com as decisões e entregas da Onda 4
+> **Data:** 2026-12-21 · **Atualizado:** 2026-12-27, com a decisão de colocar Sobre antes dos Álbuns e remover a galeria do Instagram
 > **Contexto:** pesquisa feita antes da Onda 4 (álbuns no frontend) para decidir onde e como mostrar os álbuns enviados pelo Telegram.
 > **Objetivo do site:** portfólio público para **prospecção de clientes**. O visitante só vê as fotos, com zoom; não edita nem apaga nada.
 
@@ -8,7 +8,7 @@
 
 ## 1. Resumo
 
-- **Os álbuns vão na home, logo abaixo do Hero**, e não numa página separada nem no fim da página. As pessoas rolam a página, mas a atenção cai muito depois da primeira tela, e quase ninguém clica para ir a uma página que não sabe se vale a pena.
+- **Os álbuns ficam na home depois de Sobre**, conforme decisão de 2026-12-27. A pesquisa originalmente recomendava colocá-los logo abaixo do Hero; a ordem final prioriza a apresentação da fotógrafa antes do portfólio.
 - **A home mostra uma seleção curta** (os 6 álbuns mais recentes), com um link para ver todos. Cada álbum tem a própria página, com as fotos e o zoom.
 - **O que mais pesa na conversão, além da posição:**
   - velocidade (fotos leves);
@@ -34,7 +34,7 @@
 **O que isso significa aqui:**
 - Uma página separada, acessível só pelo menu, exige exatamente o clique que muitos visitantes não dão.
 - Uma seção no fim da home recebe pouca atenção.
-- A posição que mais funciona é **logo depois do Hero**, com um sinal claro de que há mais conteúdo abaixo.
+- A pesquisa recomenda **logo depois do Hero**, com um sinal claro de que há mais conteúdo abaixo; a decisão final de 2026-12-27 coloca Sobre antes dos álbuns.
 
 ### 2.2 Boas práticas de sites de fotógrafos de casamento
 
@@ -86,29 +86,27 @@ Cada passo perde gente. O site precisa encurtar o caminho entre **ver o trabalho
 │       Casamentos • Aniversários • Infantil   │
 │       ⌄ (indica que há mais abaixo)          │
 ├─────────────────────────────────────────────┤
+│ SOBRE (história da fotógrafa)                │
+├─────────────────────────────────────────────┤
 │ ÁLBUNS (6 mais recentes, em grade)           │
 │ [capa] [capa] [capa]                         │
 │ [capa] [capa] [capa]                         │
 │        Ver todos os álbuns →                 │
 ├─────────────────────────────────────────────┤
-│ SOBRE (história da fotógrafa)                │
-├─────────────────────────────────────────────┤
 │ DEPOIMENTOS (futuro)                         │
-├─────────────────────────────────────────────┤
-│ ÚLTIMOS TRABALHOS (Instagram)                │
 ├─────────────────────────────────────────────┤
 │ CONTATO / Rodapé (WhatsApp em destaque)      │
 └─────────────────────────────────────────────┘
 ```
 
-- **Álbuns logo depois do Hero:** o trabalho vem primeiro e a história depois.
+- **Ordem atualizada (2026-12-27):** "Sobre" comes before "Álbuns", per the photographer's request.
 - **Seta no Hero:** combate a ilusão de que a página terminou.
-- **Menu:** "Projetos" passa a apontar para os Álbuns. O Instagram continua como complemento.
+- **Menu:** "Projetos" passa a apontar para os Álbuns. O Instagram fica acessível pelo link social no rodapé; a seção duplicada de trabalhos recentes foi removida da home.
 
 ### 4.2 Card do álbum
 
 - A capa vem do `coverPhotoUrl` da API.
-- O título é **"Álbum {id}"**, porque a API nunca expõe o nome interno, que pode conter nomes de clientes. Abaixo vão a data (`createdAt`) e a quantidade de fotos.
+- O título usa o nome informado no comando `/shoot`, exposto pela API como título público do álbum. Abaixo vão a data (`createdAt`) e a quantidade de fotos.
 - O card inteiro é clicável e leva a `/albums/{id}`.
 
 ### 4.3 Página do álbum (`/albums/:id`)
@@ -147,7 +145,7 @@ Cada passo perde gente. O site precisa encurtar o caminho entre **ver o trabalho
 
 | Item | Onda |
 |---|---|
-| Seção de álbuns na home, logo após o Hero, com os 6 mais recentes | 4 ✅ |
+| Seção de álbuns na home, depois de Sobre, com os 6 mais recentes | 4 ✅ |
 | Página `/albums` e página `/albums/:id` com grade e zoom | 4 ✅ |
 | Chamada para o WhatsApp no fim do álbum e "Contato" no menu | 4 ✅ |
 | Seta no Hero e ajustes de celular (TODOs de CSS) | 4 ✅ |

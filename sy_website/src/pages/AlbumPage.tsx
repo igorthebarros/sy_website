@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { PhotoProvider, PhotoView } from "react-photo-view";
 import "react-photo-view/dist/react-photo-view.css";
 import WhatsAppCta from "../components/whatsapp/WhatsAppCta";
-import type { AlbumPhoto } from "../models/Album";
+import type { Album, AlbumPhoto } from "../models/Album";
 import { getAlbumPhotos, getAlbums } from "../services/AlbumService";
 import { formatAlbumDate, formatPhotoCount } from "../utils/format";
 import "./Pages.css";
@@ -28,27 +28,40 @@ export default function AlbumPage() {
   const [result, setResult] = useState<{ albumId: number; state: State } | null>(null);
   const state: State =
     result !== null && result.albumId === albumId ? result.state : { status: "loading" };
-  // The album date comes from the album list (same date as the card) and arrives on its own,
-  // so a slow list never holds back the photos.
-  const [date, setDate] = useState<{ albumId: number; createdAt: string | null } | null>(null);
-  const createdAt = date !== null && date.albumId === albumId ? date.createdAt : null;
+  // Album metadata arrives independently, so a slow album list never holds back the photos.
+  const [albumInfo, setAlbumInfo] = useState<{
+    albumId: number;
+    name: string;
+    createdAt: string | null;
+  } | null>(null);
+  const currentAlbumInfo = albumInfo?.albumId === albumId ? albumInfo : null;
+  const albumName = currentAlbumInfo?.name ?? (albumId === null ? "" : `Álbum ${albumId}`);
+  const createdAt = currentAlbumInfo?.createdAt ?? null;
+
+  useEffect(() => {
+    if (albumId !== null) {
+      document.title = `${albumName} — Syella Pinheiro`;
+    }
+  }, [albumId, albumName]);
 
   useEffect(() => {
     if (albumId === null) {
       return;
     }
 
-    document.title = `Álbum ${albumId} — Syella Pinheiro`;
     let active = true;
 
     Promise.resolve()
       .then(() => getAlbums())
-      .then((albums) => {
+      .then((albums: Album[]) => {
         if (!active) return;
-        setDate({ albumId, createdAt: albums.find((album) => album.id === albumId)?.createdAt ?? null });
+        const album = albums.find((item) => item.id === albumId);
+        if (album) {
+          setAlbumInfo({ albumId, name: album.name, createdAt: album.createdAt });
+        }
       })
       .catch(() => {
-        // The page works without the date.
+        // Keep the numeric fallback title and omit the date when metadata is unavailable.
       });
 
     getAlbumPhotos(albumId)
@@ -89,7 +102,7 @@ export default function AlbumPage() {
   return (
     <main className="section page">
       <Link to="/albums" className="page-back">← Voltar aos álbuns</Link>
-      <h1 className="gold page-title">Álbum {albumId}</h1>
+      <h1 className="gold page-title">{albumName}</h1>
 
       {state.status === "loading" && <p className="center">Carregando fotos…</p>}
 
@@ -114,11 +127,11 @@ export default function AlbumPage() {
                   <button
                     type="button"
                     className="photo-button"
-                    aria-label={`Ampliar foto ${index + 1} do Álbum ${albumId}`}
+                    aria-label={`Ampliar foto ${index + 1} de ${albumName}`}
                   >
                     <img
                       src={photo.thumbnailUrl}
-                      alt={`Foto ${index + 1} do Álbum ${albumId}`}
+                      alt={`Foto ${index + 1} de ${albumName}`}
                       loading="lazy"
                       width={photo.width ?? undefined}
                       height={photo.height ?? undefined}
