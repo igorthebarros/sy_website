@@ -70,13 +70,17 @@ describe("App", () => {
     const { container } = renderAt("/");
 
     const albumsHeading = await screen.findByRole("heading", { name: "Pexels" });
-    const aboutHeading = screen.getByRole("heading", { name: "Sobre" });
+    const aboutSection = container.querySelector("#about");
+    const albumsSection = container.querySelector("#albums");
+    expect(aboutSection).not.toBeNull();
+    expect(albumsSection).not.toBeNull();
 
     expect(
-      aboutHeading.compareDocumentPosition(albumsHeading) & Node.DOCUMENT_POSITION_FOLLOWING,
+      aboutSection!.compareDocumentPosition(albumsSection!) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+    expect(container.querySelector(".hero-image")).toHaveAttribute("src", "http://x/1");
+    expect(albumsHeading).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Últimos trabalhos" })).not.toBeInTheDocument();
-    expect(container.querySelector("#albums")).not.toBeNull();
     expect(getInstagramPosts).not.toHaveBeenCalled();
   });
 
@@ -85,6 +89,14 @@ describe("App", () => {
 
     await screen.findByRole("heading", { name: "Syella Pinheiro" });
     expect(container.querySelector("footer#contact")).not.toBeNull();
+  });
+
+  it("shows the image-free hero fallback when there are no public albums", async () => {
+    renderAt("/");
+
+    await screen.findByRole("heading", { name: "Syella Pinheiro" });
+    expect(document.querySelector(".hero-visual-empty")).toBeInTheDocument();
+    expect(document.querySelector("#albums")).not.toBeInTheDocument();
   });
 
   it("HomePage scrolls to the hash target", async () => {

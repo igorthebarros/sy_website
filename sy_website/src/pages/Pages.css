@@ -3,17 +3,20 @@
 ================================ */
 .page {
   min-height: 70vh;
-  padding-top: 120px; /* clear the fixed navbar */
+  padding-top: 132px;
   text-align: center;
 }
 
 .page-title {
-  margin-bottom: 12px;
+  margin: 0 0 12px;
+  color: var(--text);
+  font-size: clamp(2.8rem, 6vw, 5rem);
+  letter-spacing: -0.045em;
 }
 
 .page-subtitle {
   margin: 0 0 40px;
-  color: #bbb;
+  color: var(--muted);
 }
 
 .page-back {
@@ -21,7 +24,7 @@
   margin-bottom: 24px;
   color: var(--accent);
   text-decoration: none;
-  letter-spacing: 1px;
+  font-size: 0.88rem;
 }
 
 .page-back:hover,
@@ -29,22 +32,26 @@
   text-decoration: underline;
 }
 
+.error {
+  color: #9a4639;
+}
+
 /* Masonry columns: each photo keeps its own proportions (portraits stay whole);
    the width/height attributes reserve the space before the image loads. */
 .photo-grid {
   column-count: 3;
-  column-gap: 12px;
+  column-gap: 16px;
 }
 
 .photo-button {
   display: block;
   width: 100%;
-  margin: 0 0 12px;
+  margin: 0 0 16px;
   padding: 0;
   border: 0;
   background: none;
   break-inside: avoid;
-  border-radius: 4px;
+  border-radius: 2px;
 }
 
 .photo-button:focus-visible {
@@ -57,8 +64,8 @@
   height: auto;
   display: block;
   cursor: zoom-in;
-  border-radius: 4px;
-  background: #1d1d1d;
+  border-radius: 2px;
+  background: #e9e3da;
   transition: opacity 0.3s ease;
 }
 
@@ -80,7 +87,7 @@
 
 @media (max-width: 600px) {
   .page {
-    padding-top: 100px;
+    padding-top: 108px;
   }
 
   .photo-grid {

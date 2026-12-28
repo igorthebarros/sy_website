@@ -1,32 +1,42 @@
 :root {
-  --bg: #0b0b0b;
-  --text: #f5f5f5;
-  --accent: #c9a96e;
-  --muted: #777;
+  font-family: "Inter", sans-serif;
+  color: #28241f;
+  background: #f6f3ed;
+
+  --bg: #f6f3ed;
+  --surface: #fffdf9;
+  --text: #28241f;
+  --accent: #946b43;
+  --muted: #716b64;
+  --line: #e5ded3;
+  --dark: #201e1b;
 }
 
 * {
   box-sizing: border-box;
 }
 
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 88px;
+}
+
 body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font-family: 'Inter', sans-serif;
   overflow-x: hidden;
 }
 
 h1, h2, h3 {
-  font-family: 'Playfair Display', serif;
-  letter-spacing: 2px;
+  font-family: "Playfair Display", serif;
   font-weight: 500;
 }
 
 .section {
-  max-width: 1400px;
+  width: min(100%, 1360px);
   margin: auto;
-  padding: 100px 20px;
+  padding: clamp(76px, 9vw, 132px) clamp(22px, 6vw, 88px);
 }
 
 .gold {
@@ -34,10 +44,31 @@ h1, h2, h3 {
 }
 
 .fade-in {
-  animation: fadeIn 1.4s ease;
+  animation: fadeIn 0.8s ease both;
 }
 
 @keyframes fadeIn {
-  from {opacity: 0; transform: translateY(20px);}
-  to {opacity: 1; transform: translateY(0);}
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+::selection {
+  background: #dfcbb1;
+  color: var(--dark);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
