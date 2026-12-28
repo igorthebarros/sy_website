@@ -131,13 +131,13 @@ public class AlbumApiControllerTests : IDisposable
     }
 
     [Fact]
-    public async Task GetAlbums_CoverUrlPointsToThumbnail()
+    public async Task GetAlbums_CoverUrlPointsToDisplayImage()
     {
         var result = Assert.IsType<OkObjectResult>(await NewAlbumsController().GetAlbums(CancellationToken.None));
 
         var json = JsonSerializer.Serialize(result.Value, new JsonSerializerOptions(JsonSerializerDefaults.Web));
 
-        Assert.Contains($"\"coverPhotoUrl\":\"/api/photos/{_seed.OlderFirst.Id}/thumbnail\"", json);
+        Assert.Contains($"\"coverPhotoUrl\":\"/api/photos/{_seed.OlderFirst.Id}/content\"", json);
     }
 
     [Fact]

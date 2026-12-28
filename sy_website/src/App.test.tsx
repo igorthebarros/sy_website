@@ -57,7 +57,7 @@ describe("App", () => {
     expect(nav.querySelector('a[href="/#contact"]')).toHaveTextContent("Contato");
   });
 
-  it("puts Sobre before Álbuns and omits the Instagram gallery", async () => {
+  it("puts Sobre after Álbuns and omits the Instagram gallery", async () => {
     vi.mocked(getAlbums).mockResolvedValue([
       {
         id: 2,
@@ -70,13 +70,17 @@ describe("App", () => {
     const { container } = renderAt("/");
 
     const albumsHeading = await screen.findByRole("heading", { name: "Pexels" });
-    const aboutHeading = screen.getByRole("heading", { name: "Sobre" });
+    const aboutSection = container.querySelector("#about");
+    const albumsSection = container.querySelector("#albums");
+    expect(aboutSection).not.toBeNull();
+    expect(albumsSection).not.toBeNull();
 
     expect(
-      aboutHeading.compareDocumentPosition(albumsHeading) & Node.DOCUMENT_POSITION_FOLLOWING,
+      albumsSection!.compareDocumentPosition(aboutSection!) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Retrato de mulher sentada em poltrona" })).toBeInTheDocument();
+    expect(albumsHeading).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Últimos trabalhos" })).not.toBeInTheDocument();
-    expect(container.querySelector("#albums")).not.toBeNull();
     expect(getInstagramPosts).not.toHaveBeenCalled();
   });
 
@@ -87,12 +91,19 @@ describe("App", () => {
     expect(container.querySelector("footer#contact")).not.toBeNull();
   });
 
-  it("HomePage scrolls to the hash target", async () => {
+  it("shows the landing page photo when there are no public albums", async () => {
+    renderAt("/");
+
+    await screen.findByRole("heading", { name: "Syella Pinheiro" });
+    expect(screen.getByRole("img", { name: "Retrato de mulher sentada em poltrona" })).toBeInTheDocument();
+    expect(document.querySelector("#albums")).not.toBeInTheDocument();
+  });
+
+  it("HomePage loads at the top instead of scrolling to an initial hash", async () => {
     renderAt("/#about");
 
-    await waitFor(() => expect(Element.prototype.scrollIntoView).toHaveBeenCalled());
-    const target = vi.mocked(Element.prototype.scrollIntoView).mock.contexts[0] as Element;
-    expect(target.id).toBe("about");
+    await waitFor(() => expect(window.scrollTo).toHaveBeenCalledWith(0, 0));
+    expect(window.location.hash).toBe("");
   });
   it("scrolls to the top when navigating to another page", async () => {
     renderAt("/");
@@ -106,12 +117,13 @@ describe("App", () => {
   });
 
   it("scrolls again when the same section link is clicked twice", async () => {
-    renderAt("/#contact");
+    renderAt("/");
+    await screen.findByRole("heading", { name: "Syella Pinheiro" });
+    fireEvent.click(navLink("Contato"));
     await waitFor(() => expect(scrolledIds()).toContain("contact"));
     const before = scrolledIds().filter((id) => id === "contact").length;
 
     fireEvent.click(navLink("Contato"));
-
     await waitFor(() =>
       expect(scrolledIds().filter((id) => id === "contact").length).toBeGreaterThan(before),
     );
@@ -147,7 +159,7 @@ describe("App", () => {
 
   it("the brand link goes back to the top even from /#about", async () => {
     renderAt("/#about");
-    await waitFor(() => expect(scrolledIds()).toContain("about"));
+    await waitFor(() => expect(window.scrollTo).toHaveBeenCalledWith(0, 0));
     vi.mocked(window.scrollTo).mockClear();
 
     fireEvent.click(navLink("Syella Pinheiro"));

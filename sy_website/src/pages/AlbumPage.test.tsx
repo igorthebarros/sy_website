@@ -57,7 +57,7 @@ describe("AlbumPage", () => {
 
     expect(await screen.findByRole("img", { name: "Foto 1 de Pexels" })).toHaveAttribute(
       "src",
-      "http://api/api/photos/5/thumbnail",
+      "http://api/api/photos/5/content",
     );
     expect(screen.getByRole("img", { name: "Foto 2 de Pexels" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Pexels" })).toBeInTheDocument();

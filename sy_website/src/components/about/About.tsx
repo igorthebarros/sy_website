@@ -1,40 +1,47 @@
+import { INSTAGRAM_URL } from "../../config";
+import aboutPhoto from "../../assets/syella-about.jpeg";
 import "./About.css";
 
 export default function About() {
   return (
     <section id="about" className="section about fade-in">
-      {/* TODO(content): real text and photos from the photographer (open question C3). */}
-      <div className="about-title">
-        <h2 className="gold">Sobre</h2>
-      </div>
-
-      <div className="about-text">
-        <p>
-          Professional photographer specializing in emotional storytelling,
-          capturing authentic moments and timeless memories in Curitiba. I
-          document connections, light, and details with sensitivity and a
-          cinematic eye. My work focuses on candid emotion, thoughtful
-          composition, and creating heirloom images that feel both intimate and
-          timeless. Available for editorials, portraits, and wedding
-          storytelling.
-        </p>
-      </div>
-      <div className="about-images" aria-hidden>
-        <div className="img-stack">
-          <img
-            src="https://images.unsplash.com/photo-1519681393784-d120267933ba?q=80&w=1200&auto=format&fit=crop&ixlib=rb-4.0.3&s=1a"
-            alt="portrait 1"
-          />
-          <img
-            src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=1200&auto=format&fit=crop&ixlib=rb-4.0.3&s=2b"
-            alt="portrait 2"
-          />
-        </div>
-        <div className="img-tall">
-          <img
-            src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?q=80&w=1200&auto=format&fit=crop&ixlib=rb-4.0.3&s=3c"
-            alt="portrait 3"
-          />
+      <div className="about-mark" aria-hidden="true">SOBRE</div>
+      <div className="about-layout">
+        <figure className="about-photo">
+          <img src={aboutPhoto} alt="Syella Pinheiro segurando uma câmera em ambiente externo" />
+        </figure>
+        <div className="about-copy">
+          <p className="eyebrow">UM OLHAR ATENTO A CADA HISTÓRIA</p>
+          <h2 className="about-title">Oi, eu sou a <em>Syella.</em></h2>
+          <div className="about-description">
+            <p>
+              Sou fotógrafa de mulheres e famílias, moro em Curitiba e tenho um carinho especial
+              por tudo aquilo que um dia vai deixar saudade.
+            </p>
+            <p>
+              Sou dessas pessoas que gostam de revisitar fotografias antigas, reparar nos detalhes
+              e lembrar de como as coisas eram. Tenho um apego enorme às pequenas particularidades
+              de quem amo e acredito que muito do meu olhar como fotógrafa vem daí.
+            </p>
+            <p>
+              Fotografar mulheres é uma das partes que mais amo no meu trabalho. Me encanta conhecer
+              tantas personalidades, histórias e formas diferentes de existir. Das mais tímidas às
+              mais expansivas, das mais sérias às que riem de nervoso na primeira foto.
+            </p>
+            <p>
+              Gosto de conversar, entender, observar e descobrir, junto com cada mulher, como ela
+              gostaria de se enxergar.
+            </p>
+            <p>
+              É muito bonito perceber o quanto uma fotografia pode mudar a maneira como nos vemos hoje
+              e o quanto ela pode significar daqui a alguns anos.
+            </p>
+            <p className="about-emphasis">E é justamente por isso que eu fotografo.</p>
+            <p className="about-signature">Syella Pinheiro</p>
+          </div>
+          <a className="about-link" href={INSTAGRAM_URL} target="_blank" rel="noreferrer">
+            Conheça meu trabalho <span aria-hidden="true">↗</span>
+          </a>
         </div>
       </div>
     </section>

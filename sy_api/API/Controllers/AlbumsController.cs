@@ -33,7 +33,7 @@ namespace API.Controllers
                         a.Name,
                         a.CreatedAt,
                         a.PhotoCount,
-                        PhotoUrls.Thumbnail(a.CoverPhotoId)))
+                        PhotoUrls.Content(a.CoverPhotoId)))
                     .ToList());
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)

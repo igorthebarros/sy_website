@@ -1,32 +1,45 @@
 :root {
-  --bg: #0b0b0b;
-  --text: #f5f5f5;
-  --accent: #c9a96e;
-  --muted: #777;
+  font-family: "Inter", sans-serif;
+  color: #292124;
+  background: #F7F2EA;
+
+  --bg: #F7F2EA;
+  --surface: #F7F2EA;
+  --secondary: #E6D7CC;
+  --text: #292124;
+  --accent: #61243D;
+  --muted: #292124;
+  --line: #B57560;
+  --dark: #292124;
+  --clay: #B57560;
 }
 
 * {
   box-sizing: border-box;
 }
 
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 88px;
+}
+
 body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font-family: 'Inter', sans-serif;
   overflow-x: hidden;
 }
 
 h1, h2, h3 {
-  font-family: 'Playfair Display', serif;
-  letter-spacing: 2px;
+  font-family: "Playfair Display", serif;
   font-weight: 500;
+  color: var(--accent);
 }
 
 .section {
-  max-width: 1400px;
+  width: min(100%, 1360px);
   margin: auto;
-  padding: 100px 20px;
+  padding: clamp(76px, 9vw, 132px) clamp(22px, 6vw, 88px);
 }
 
 .gold {
@@ -34,10 +47,31 @@ h1, h2, h3 {
 }
 
 .fade-in {
-  animation: fadeIn 1.4s ease;
+  animation: fadeIn 0.8s ease both;
 }
 
 @keyframes fadeIn {
-  from {opacity: 0; transform: translateY(20px);}
-  to {opacity: 1; transform: translateY(0);}
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+::selection {
+  background: #E6D7CC;
+  color: var(--dark);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

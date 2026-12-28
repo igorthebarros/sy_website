@@ -93,7 +93,7 @@ export default function AlbumPage() {
   if (notFound) {
     return (
       <main className="section page">
-        <h1 className="gold page-title">Álbum não encontrado</h1>
+        <h1 className="page-title">Álbum não encontrado</h1>
         <Link to="/" className="page-back">← Voltar ao início</Link>
       </main>
     );
@@ -102,7 +102,7 @@ export default function AlbumPage() {
   return (
     <main className="section page">
       <Link to="/albums" className="page-back">← Voltar aos álbuns</Link>
-      <h1 className="gold page-title">{albumName}</h1>
+      <h1 className="page-title">{albumName}</h1>
 
       {state.status === "loading" && <p className="center">Carregando fotos…</p>}
 
@@ -130,7 +130,7 @@ export default function AlbumPage() {
                     aria-label={`Ampliar foto ${index + 1} de ${albumName}`}
                   >
                     <img
-                      src={photo.thumbnailUrl}
+                      src={photo.url}
                       alt={`Foto ${index + 1} de ${albumName}`}
                       loading="lazy"
                       width={photo.width ?? undefined}
