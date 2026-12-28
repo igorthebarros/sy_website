@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { AlbumPhoto } from "../models/Album";
+import type { Album, AlbumPhoto } from "../models/Album";
 import { getAlbumPhotos, getAlbums } from "../services/AlbumService";
 import AlbumPage from "./AlbumPage";
 
@@ -23,6 +23,16 @@ function photo(id: number): AlbumPhoto {
   };
 }
 
+function album(id: number, name: string): Album {
+  return {
+    id,
+    name,
+    createdAt: "2026-12-21T14:00:00Z",
+    photoCount: 1,
+    coverPhotoUrl: "http://api/c",
+  };
+}
+
 function renderAt(path: string) {
   return render(
     <MemoryRouter initialEntries={[path]}>
@@ -41,20 +51,21 @@ describe("AlbumPage", () => {
 
   it("shows photos, back link and WhatsApp CTA", async () => {
     getAlbumPhotosMock.mockResolvedValue([photo(5), photo(6)]);
+    vi.mocked(getAlbums).mockResolvedValue([album(12, "Pexels")]);
 
     renderAt("/albums/12");
 
-    expect(await screen.findByRole("img", { name: "Foto 1 do Álbum 12" })).toHaveAttribute(
+    expect(await screen.findByRole("img", { name: "Foto 1 de Pexels" })).toHaveAttribute(
       "src",
-      "http://api/api/photos/5/thumbnail",
+      "http://api/api/photos/5/content",
     );
-    expect(screen.getByRole("img", { name: "Foto 2 do Álbum 12" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Álbum 12" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Foto 2 de Pexels" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Pexels" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "← Voltar aos álbuns" })).toHaveAttribute("href", "/albums");
     expect(
       screen.getByRole("link", { name: "Gostou deste trabalho? Fale comigo no WhatsApp" }),
     ).toHaveAttribute("href", "https://wa.me/5541988258888");
-    expect(document.title).toBe("Álbum 12 — Syella Pinheiro");
+    expect(document.title).toBe("Pexels — Syella Pinheiro");
     expect(getAlbumPhotosMock).toHaveBeenCalledWith(12);
   });
 
@@ -88,8 +99,8 @@ describe("AlbumPage", () => {
 
     renderAt("/albums/12");
 
-    const portrait = await screen.findByRole("img", { name: "Foto 1 do Álbum 12" });
-    const legacy = screen.getByRole("img", { name: "Foto 2 do Álbum 12" });
+    const portrait = await screen.findByRole("img", { name: "Foto 1 de Álbum 12" });
+    const legacy = screen.getByRole("img", { name: "Foto 2 de Álbum 12" });
     expect(portrait).toHaveAttribute("width", "1365");
     expect(portrait).toHaveAttribute("height", "2048");
     expect(portrait).not.toHaveClass("photo-legacy");
@@ -97,9 +108,7 @@ describe("AlbumPage", () => {
   });
   it("shows the same date as the album card (album creation, not first upload)", async () => {
     getAlbumPhotosMock.mockResolvedValue([{ ...photo(5), uploadedAt: "2026-12-23T14:00:00Z" }]);
-    vi.mocked(getAlbums).mockResolvedValue([
-      { id: 12, createdAt: "2026-12-21T14:00:00Z", photoCount: 1, coverPhotoUrl: "http://api/c" },
-    ]);
+    vi.mocked(getAlbums).mockResolvedValue([album(12, "Pexels")]);
 
     renderAt("/albums/12");
 
@@ -128,9 +137,9 @@ describe("AlbumPage", () => {
 
     renderAt("/albums/12");
 
-    const button = await screen.findByRole("button", { name: "Ampliar foto 1 do Álbum 12" });
+    const button = await screen.findByRole("button", { name: "Ampliar foto 1 de Álbum 12" });
     expect(button.tagName).toBe("BUTTON");
-    expect(button).toContainElement(screen.getByRole("img", { name: "Foto 1 do Álbum 12" }));
+    expect(button).toContainElement(screen.getByRole("img", { name: "Foto 1 de Álbum 12" }));
   });
 
   it("shows the photos without waiting for the album list", async () => {
@@ -139,7 +148,7 @@ describe("AlbumPage", () => {
 
     renderAt("/albums/12");
 
-    expect(await screen.findByRole("img", { name: "Foto 1 do Álbum 12" })).toBeInTheDocument();
+    expect(await screen.findByRole("img", { name: "Foto 1 de Álbum 12" })).toBeInTheDocument();
     expect(screen.getByText("1 foto")).toBeInTheDocument();
   });
 });

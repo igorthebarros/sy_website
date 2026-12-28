@@ -67,6 +67,7 @@ public class AlbumQueryServiceTests : IDisposable
 
         Assert.Equal(new[] { _seed.Newer.Id, _seed.Older.Id }, albums.Select(a => a.Id));
         var older = albums.Single(a => a.Id == _seed.Older.Id);
+        Assert.Equal(_seed.Older.Name, older.Name);
         Assert.Equal(2, older.PhotoCount);
         Assert.Equal(_seed.OlderFirst.Id, older.CoverPhotoId);
     }

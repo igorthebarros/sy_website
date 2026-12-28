@@ -1,0 +1,14 @@
+.git
+.github
+.claude
+.copilot
+node_modules
+dist
+bin
+obj
+**/bin
+**/obj
+**/node_modules
+**/.env
+**/.env.*
+!**/.env.example

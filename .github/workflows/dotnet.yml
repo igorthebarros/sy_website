@@ -1,0 +1,20 @@
+name: Backend build and tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Restore
+        run: dotnet restore sy_api/sy_api.slnx --source https://api.nuget.org/v3/index.json
+      - name: Build
+        run: dotnet build sy_api/sy_api.slnx --no-restore
+      - name: Test
+        run: dotnet test sy_api/Tests/Tests.csproj --no-build --no-restore

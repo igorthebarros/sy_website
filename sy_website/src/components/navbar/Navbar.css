@@ -3,15 +3,14 @@
   width: 100%;
   top: 0;
   z-index: 100;
-
-  padding: 20px 40px;
+  min-height: 76px;
+  padding: 14px clamp(22px, 6vw, 88px);
   display: flex;
   justify-content: space-between;
   align-items: center;
-
-  background: linear-gradient(to bottom, rgba(0,0,0,0.7), transparent);
-  backdrop-filter: blur(6px);
-
+  background: rgba(247, 242, 234, 0.94);
+  border-bottom: 1px solid rgba(181, 117, 96, 0.28);
+  backdrop-filter: blur(12px);
   box-sizing: border-box;
 }
 
@@ -19,19 +18,18 @@
   white-space: nowrap;
 }
 
-/* The brand is a link home; override the large section-heading .gold style. */
 .navbar .brand {
   margin: 0;
   font-family: "Playfair Display", serif;
-  font-size: 1.3rem;
-  letter-spacing: 2px;
+  font-size: 1.28rem;
+  letter-spacing: 0.01em;
   text-decoration: none;
+  color: var(--accent);
 }
 
 .nav-links {
   display: flex;
-  gap: 20px;
-  flex-wrap: wrap;
+  gap: clamp(18px, 3vw, 40px);
   justify-content: flex-end;
   align-items: center;
 }
@@ -39,34 +37,40 @@
 .nav-links a {
   text-decoration: none;
   color: var(--text);
-  font-size: 14px;
-  letter-spacing: 1px;
-  transition: 0.3s;
-
-  white-space: nowrap; /* não corta palavra */
+  font-size: 0.84rem;
+  transition: color 180ms ease;
+  white-space: nowrap;
 }
 
-.nav-links a:hover {
+.nav-links a:hover,
+.nav-links a:focus-visible {
   color: var(--accent);
 }
-/* Phones: keep the brand and the three links on one line. */
-@media (max-width: 600px) {
+
+.nav-links .nav-contact {
+  padding: 10px 16px;
+  border: 1px solid var(--clay);
+}
+
+@media (max-width: 540px) {
   .navbar {
-    padding: 14px 16px;
+    min-height: 68px;
+    padding: 12px 18px;
   }
 
   .navbar .brand {
-    font-size: 1.05rem;
-    letter-spacing: 1px;
+    font-size: 1.04rem;
   }
 
   .nav-links {
-    gap: 14px;
-    flex-wrap: nowrap;
+    gap: 12px;
   }
 
   .nav-links a {
-    font-size: 13px;
-    letter-spacing: 0.5px;
+    font-size: 0.72rem;
+  }
+
+  .nav-links .nav-contact {
+    padding: 8px 9px;
   }
 }

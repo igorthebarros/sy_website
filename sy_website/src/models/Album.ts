@@ -1,10 +1,11 @@
-/** Public album. Albums have no public name: the site labels them "Álbum {id}". */
+/** Public album. Its name is the title supplied with the Telegram /shoot command. */
 export type Album = {
   id: number;
+  name: string;
   /** ISO timestamp in UTC. */
   createdAt: string;
   photoCount: number;
-  /** Absolute URL of the cover thumbnail. */
+  /** Absolute URL of the cover display image. */
   coverPhotoUrl: string;
 };
 

@@ -32,7 +32,7 @@ export default function AlbumsPage() {
 
   return (
     <main className="section page">
-      <h1 className="gold page-title">Álbuns</h1>
+      <h1 className="page-title">Álbuns</h1>
 
       {state.status === "loading" && <p className="center">Carregando álbuns…</p>}
 

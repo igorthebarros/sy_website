@@ -4,8 +4,7 @@ namespace Infrastructure.Persistence
 {
     /// <summary>
     /// An album created by the photographer with <c>/shoot &lt;name&gt;</c>.
-    /// <see cref="Name"/> is internal only: it may contain client names and must never
-    /// be returned by the public API.
+    /// <see cref="Name"/> is also used as the public portfolio title.
     /// </summary>
     public class Photoshoot
     {

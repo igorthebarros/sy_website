@@ -24,7 +24,6 @@ namespace MetaAPI.Controllers
             return Problem(title: title, statusCode: StatusCodes.Status500InternalServerError);
         }
 
-        // TODO: Add cache - [ResponseCache(Duration = 3600)]
         // TODO: Use InstagramPathConstant for endpoints
 
         #region BASICS
@@ -211,6 +210,7 @@ namespace MetaAPI.Controllers
         }
 
         [HttpGet("posts")]
+        [ResponseCache(Duration = 3600, Location = ResponseCacheLocation.Any)]
         public async Task<IActionResult> GetInstagramPosts()
         {
             try
@@ -225,6 +225,7 @@ namespace MetaAPI.Controllers
         }
 
         [HttpGet("posts/{id}")]
+        [ResponseCache(Duration = 3600, Location = ResponseCacheLocation.Any)]
         public async Task<IActionResult> GetInstagramPostsById(string id)
         {
             try

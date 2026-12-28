@@ -1,0 +1,19 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "api",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--no-build", "--project", "sy_api/API/API.csproj", "--launch-profile", "http"],
+      "port": 5033,
+      "url": "http://localhost:5033"
+    },
+    {
+      "name": "web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "sy_website", "run", "dev", "--", "--port", "5173", "--strictPort"],
+      "env": { "VITE_API_URL": "http://localhost:5033" },
+      "port": 5173
+    }
+  ]
+}

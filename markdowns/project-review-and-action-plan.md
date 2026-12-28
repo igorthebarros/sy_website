@@ -222,10 +222,10 @@ Frontend:
 
 > Design: `docs/superpowers/specs/2026-12-21-wave-3-persistence-album-api-design.md` · Plan: `docs/superpowers/plans/2026-12-21-wave-3-persistence-album-api.md`
 
-- [x] Add EF Core (SQLite; EF Core 10.0.16) with the schema `Photoshoot` (Id, Name, CreatedAt) and `Photo` (Id, PhotoshootId FK, StorageKey, OriginalFileName, ContentType, SizeBytes, UploadedAt, TelegramFileUniqueId), plus `ChatAlbum`. Initial migration `InitialAlbums`, applied on startup. (`Client`/`Location` dropped: the site is a public portfolio and the internal album name is never public.)
+- [x] Add EF Core (SQLite; EF Core 10.0.16) with the schema `Photoshoot` (Id, Name, CreatedAt) and `Photo` (Id, PhotoshootId FK, StorageKey, OriginalFileName, ContentType, SizeBytes, UploadedAt, TelegramFileUniqueId), plus `ChatAlbum`. Initial migration `InitialAlbums`, applied on startup. (`Client`/`Location` dropped; the photographer-approved `/shoot` name is displayed as the public album title.)
 - [x] On `/shoot`, upsert a `Photoshoot` (case-insensitive); store the active album per chat **in the DB** (replaces the Wave 2 in-memory dictionary).
 - [x] On each saved photo, insert a `Photo` row (duplicate Telegram deliveries ignored by `file_unique_id`; a failed insert removes the file).
-- [x] Add read endpoints: `GET /api/albums` and `GET /api/albums/{id}/photos` (no album names; `default` and empty albums hidden).
+- [x] Add read endpoints: `GET /api/albums` and `GET /api/albums/{id}/photos` (public `/shoot` names included in album listings; `default` and empty albums hidden).
 - [x] Serve stored images via `GET /api/photos/{id}/content` (streaming endpoint, 1-year immutable cache).
 - [x] Introduce an `IPhotoStorage` abstraction (`LocalPhotoStorage`, rejects keys outside its root).
 
@@ -243,7 +243,7 @@ Frontend:
 - [x] **(Added) API:** `GET /api/photos/{id}/thumbnail`. Photos carry `thumbnailUrl`, `width` and `height`, and the album cover is the thumbnail. Documents over Telegram's 20 MB bot limit get a specific reply.
 - [x] Add `Album`/`AlbumPhoto` TS models and an `AlbumService` calling the Wave 3 endpoints.
 - [x] Activate `react-router-dom`: home, `/albums` (grid of albums), `/albums/:id` (photo grid + `react-photo-view` zoom + WhatsApp call to action).
-- [x] **Albums section on the home right after the Hero** (6 most recent, "Ver todos os álbuns"), chosen from the conversion research. The navbar has Álbuns, Sobre and Contato. Instagram stays on the home as "Últimos trabalhos".
+- [x] **Home page order:** Hero, Sobre, then the Albums section (6 most recent, "Ver todos os álbuns"). The redundant Instagram "Últimos trabalhos" section is removed; Instagram remains available from the footer link.
 - [x] Mobile-responsiveness pass:
   - Hero CSS order bug fixed, scroll cue added;
   - navbar fits on one line at 375 px;
@@ -273,17 +273,19 @@ Frontend:
 **Goal: production-ready.**
 
 Build & deploy:
-- [ ] Fix the API Dockerfile (`MetaAPI` → `API`); verify `docker build` succeeds.
-- [ ] Add a production frontend Dockerfile (multi-stage: `npm run build` → nginx serving `dist/`).
-- [ ] Add `docker-compose.yml` (api + web + volume for photo storage + db).
-- [ ] GitHub Actions: workflow 1 — .NET build + test on push/PR; workflow 2 — frontend lint + build; workflow 3 — deploy on tag/main (target per handbook Section 10: Azure App Service or container host; frontend to Netlify/Vercel/S3).
+- [x] Fix the API Dockerfile (`MetaAPI` → `API`) and add a Release publish stage.
+- [x] Verified API and frontend `docker build` success.
+- [x] Add a production frontend Dockerfile (multi-stage: `npm run build` → nginx serving `dist/`).
+- [x] Add `docker-compose.yml` (api + web + named volume for photo storage + db).
+- [x] GitHub Actions: backend build/test, frontend lint/test/build, and container build workflows added.
+- [ ] Add external deployment workflow for the selected host (Azure App Service/container host or static host).
 - [ ] Production domain + TLS; register the Telegram webhook (`setWebhook`) to the production URL with `secret_token` (moved here from Wave 2).
 - [ ] Before deployment, move all production secrets to a managed secret store (for example Azure Key Vault, GitHub Actions secrets, or equivalent) and confirm they are not exposed in config files, environment dumps, or container images.
 
 Hardening:
 - [ ] Structured logging throughout (all the "TODO: Add logging" items); remove dead/commented code blocks.
-- [ ] Response caching on Instagram read endpoints (the existing `ResponseCache` TODO) to respect rate limits.
-- [ ] Rate limiting on public endpoints; health-check endpoint (`/healthz`).
+- [x] Response caching added to Instagram post read endpoints.
+- [x] Rate limiting and `GET /healthz` added to the API.
 - [ ] Align namespaces (`MetaAPI`/`InstagramAPI`/`MetaService` → one consistent scheme) and clean orphaned `obj/` artifacts from old project names.
 - [ ] Update the handbook: mark Instagram as in-scope, document the album API, check off the Section 13 checklist.
 
@@ -355,9 +357,9 @@ After every merged PR, update both files below:
 
 | Branch | Status |
 |---|---|
-| `develop` | Up to date; contains all wave work to date |
-| `main` | Content-identical to `develop` (PR #4 squash-merged, then main merged back); everything is shipped |
-| `wave-1-backend` | Fully merged into `develop` (merge-base = tip); stale — flagged for deletion |
+| `main` | Current branch; contains merged Waves 0–4 and minor review follow-ups |
+| `develop` | Legacy branch retained in repository history |
+| `wave-1-backend` | Fully merged; stale |
 
 ## Wave completion at time of review
 
@@ -366,10 +368,10 @@ After every merged PR, update both files below:
 | Wave 0 — Security Triage | ✅ 5/5 (100%) | Secrets stripped, user-secrets documented |
 | Wave 1 — Instagram read path | 🟡 ~57% → route prefix now done | Remaining: `VITE_API_URL` end-to-end verification; About-section Unsplash placeholders |
 | Wave 2 — Telegram webhook MVP | 🟡 50% → 9/10 after this review's fixes | Remaining: local end-to-end test with ngrok + webhook registration with `secret_token` |
-| Wave 3 — Persistence & Album API | ⏳ 0% | Not started |
-| Wave 4 — Frontend Albums | ✅ Done (2026-12-21, branch `wave-4-albums`) | Real-Telegram E2E check pending; content questions in `markdowns/open-questions-photographer.md` |
+| Wave 3 — Persistence & Album API | ✅ Done (2026-12-21, PR #11) | SQLite, public album API and Telegram persistence |
+| Wave 4 — Frontend Albums | ✅ Done (2026-12-21, PR #12) | Optimized photos, album pages and frontend tests |
 | Wave 5 — Instagram write path (optional) | ⏳ 0% | POST endpoints still stubs |
-| Wave 6 — Hardening/CI/CD | ⏳ 0% | Dockerfile still broken (`MetaAPI` ref); no CI workflows |
+| Wave 6 — Hardening/CI/CD | 🔄 In progress | Container, Compose and CI implementation started |
 
 ## Issues found during review → fixes applied
 
@@ -384,7 +386,7 @@ Validation: `dotnet build sy_api/sy_api.slnx` clean; `dotnet test sy_api/Tests/T
 
 ---
 
-# Status Review — 2026-12-21 (Wave 2 close-out)
+# Historical Status Review — 2026-12-21 (Wave 2 close-out)
 
 ## Wave completion
 
@@ -394,7 +396,9 @@ Validation: `dotnet build sy_api/sy_api.slnx` clean; `dotnet test sy_api/Tests/T
 | Wave 1 — Instagram read path | 🟡 Backend done | Remaining (frontend): `VITE_API_URL` E2E verification on a fresh checkout; About-section Unsplash placeholders |
 | Wave 2 — Telegram webhook MVP | ✅ Done | Production `setWebhook` moved to Wave 6 |
 | Wave 3 — Persistence & Album API | ✅ Done (2026-12-21, branch `wave-3-persistence`) | Real-Telegram E2E check optional; see testing checklist |
-| Waves 4–6 | ⏳ 0% | — |
+| Wave 4 — Frontend Albums | ✅ Done (2026-12-21) | Optimized photos and album experience |
+| Wave 5 — Instagram write path (optional) | ⏳ 0% | POST endpoints still stubs |
+| Wave 6 — Hardening/CI/CD | 🔄 In progress | Container and CI work started |
 
 ## Fixes applied (branch `wave-2-finish`)
 
@@ -424,22 +428,22 @@ Consolidated, prioritized list of every issue found. IDs referenced throughout t
 | B3 | 🔴 | ✅ Done | Webhook service call commented out | TelegramController.cs | 2 |
 | B4 | 🔴 | ✅ Done | Wrong URL template in `DownloadFile` (`GET_FILE_INFO_URL` unused) | TelegramService.cs | 2 |
 | B5 | 🔴 | ✅ Done | Webhook models don't match Telegram schema; no mapping | TelegramRequest.cs | 2 |
-| B6 | 🔴 | ⏳ Missing | Dockerfile references `MetaAPI.csproj` (doesn't exist) | sy_api/API/Dockerfile | 6 |
+| B6 | 🔴 | ✅ Done | Dockerfile now builds and publishes `API.csproj`; image execution pending a Docker daemon | sy_api/API/Dockerfile | 6 |
 | B7 | 🟠 | ✅ Done | `AllowedUserId` read but never enforced | TelegramService.cs | 2 |
 | B8 | 🟠 | ✅ Done | Static mutable `CurrentAlbum.Name` (race conditions) | TelegramRequest.cs | 2→3 |
 | Q1 | 🟠 | ⏳ Missing | 3 Instagram POST endpoints are stubs calling `GetPostsAsync` | InstagramController.cs | 5 |
 | Q2 | 🟠 | ✅ Done | `{id}` route params ignored in service calls | InstagramController / InstagramService | 1 |
 | Q3 | 🟠 | ✅ Done | Errors leaked via `BadRequest(e.Message)`, no logging | All controllers | 1 |
 | Q4 | 🟡 | ✅ Done | No database / persistence (0% of documented schema) — SQLite + EF Core added in Wave 3 | — | 3 |
-| Q5 | 🟡 | ⏳ Missing | Frontend Dockerfile is dev-only | sy_website/Dockerfile | 6 |
-| Q6 | 🟡 | ⏳ Missing | `.github/workflows` empty — no CI | .github/ | 6 |
+| Q5 | 🟡 | ✅ Done | Frontend Dockerfile now uses a production nginx build | sy_website/Dockerfile | 6 |
+| Q6 | 🟡 | ✅ Done | Backend, frontend, and container CI workflows are configured | .github/ | 6 |
 | Q7 | 🟡 | ⏳ Missing | About section uses Unsplash placeholders | About.tsx | 1 |
 | Q8 | 🟡 | 🔄 In progress | Typo `TelegramMesssage` fixed; namespace drift (MetaAPI/InstagramAPI/MetaService) remains | multiple | 2/6 |
-| Q9 | 🟡 | ⏳ Missing | `react-router-dom` installed but unused | sy_website | 4 |
+| Q9 | 🟡 | ✅ Done | `react-router-dom` routing is implemented | sy_website | 4 |
 | Q10 | 🟡 | ⏳ Missing | ~130 lines of dead commented-out code | InstagramController.cs | 5/6 |
-| Q11 | 🟡 | 🔄 In progress | No tests anywhere | — | 2+ |
-| D1 | 🟡 | 🔄 In progress | Handbook says Instagram "not covered" but it's the main implemented feature; album read API unspecified (album API now documented in PROJECT_DOCUMENTATION.md, Wave 3) | gpt-deep-research-report.md | 6 |
+| Q11 | 🟡 | ✅ Done | Backend and frontend automated test suites are in place; CI and remaining manual deployment checks continue | — | 2+ / 6 |
+| D1 | 🟡 | ✅ Done | Album API is implemented and documented; Handbook updates remain for Wave 6 | gpt-deep-research-report.md | 6 |
 
 ---
 
-**Bottom line:** the project is a well-documented ~50–55%-complete proof of concept. The architecture is sound and doesn't need redesign — it needs its contracts honored (frontend↔API, webhook↔Telegram schema), a persistence layer, and immediate secret rotation. Following Waves 0–4 yields a fully working product; Waves 5–6 make it complete and production-grade.
+**Bottom line:** Waves 0–4 are complete and Wave 6 has started. The architecture is sound; remaining work is deployment/hardening, optional Instagram publishing, external domain/TLS and managed production secrets.

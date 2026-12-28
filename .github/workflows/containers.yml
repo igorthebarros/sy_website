@@ -1,0 +1,23 @@
+name: Container build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  containers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: sy_api/API/Dockerfile
+          push: false
+      - uses: docker/build-push-action@v6
+        with:
+          context: ./sy_website
+          file: sy_website/Dockerfile
+          push: false

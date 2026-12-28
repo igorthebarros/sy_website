@@ -28,7 +28,12 @@ namespace API.Controllers
                 var albums = await _albums.GetPublicAlbumsAsync(ct);
 
                 return Ok(albums
-                    .Select(a => new AlbumDto(a.Id, a.CreatedAt, a.PhotoCount, PhotoUrls.Thumbnail(a.CoverPhotoId)))
+                    .Select(a => new AlbumDto(
+                        a.Id,
+                        a.Name,
+                        a.CreatedAt,
+                        a.PhotoCount,
+                        PhotoUrls.Content(a.CoverPhotoId)))
                     .ToList());
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)

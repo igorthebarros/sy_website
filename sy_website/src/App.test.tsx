@@ -27,6 +27,7 @@ describe("App", () => {
   beforeEach(() => {
     vi.mocked(getAlbums).mockResolvedValue([]);
     vi.mocked(getInstagramPosts).mockResolvedValue([]);
+    vi.mocked(getInstagramPosts).mockClear();
     vi.mocked(Element.prototype.scrollIntoView).mockClear();
     vi.mocked(window.scrollTo).mockClear();
   });
@@ -56,6 +57,33 @@ describe("App", () => {
     expect(nav.querySelector('a[href="/#contact"]')).toHaveTextContent("Contato");
   });
 
+  it("puts Sobre after Álbuns and omits the Instagram gallery", async () => {
+    vi.mocked(getAlbums).mockResolvedValue([
+      {
+        id: 2,
+        name: "Pexels",
+        createdAt: "2026-12-21T14:00:00Z",
+        photoCount: 1,
+        coverPhotoUrl: "http://x/1",
+      },
+    ]);
+    const { container } = renderAt("/");
+
+    const albumsHeading = await screen.findByRole("heading", { name: "Pexels" });
+    const aboutSection = container.querySelector("#about");
+    const albumsSection = container.querySelector("#albums");
+    expect(aboutSection).not.toBeNull();
+    expect(albumsSection).not.toBeNull();
+
+    expect(
+      albumsSection!.compareDocumentPosition(aboutSection!) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(container.querySelector(".hero-image")).toHaveAttribute("src", "http://x/1");
+    expect(albumsHeading).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Últimos trabalhos" })).not.toBeInTheDocument();
+    expect(getInstagramPosts).not.toHaveBeenCalled();
+  });
+
   it("footer is the contact anchor target", async () => {
     const { container } = renderAt("/");
 
@@ -63,12 +91,19 @@ describe("App", () => {
     expect(container.querySelector("footer#contact")).not.toBeNull();
   });
 
-  it("HomePage scrolls to the hash target", async () => {
+  it("shows the image-free hero fallback when there are no public albums", async () => {
+    renderAt("/");
+
+    await screen.findByRole("heading", { name: "Syella Pinheiro" });
+    expect(document.querySelector(".hero-visual-empty")).toBeInTheDocument();
+    expect(document.querySelector("#albums")).not.toBeInTheDocument();
+  });
+
+  it("HomePage loads at the top instead of scrolling to an initial hash", async () => {
     renderAt("/#about");
 
-    await waitFor(() => expect(Element.prototype.scrollIntoView).toHaveBeenCalled());
-    const target = vi.mocked(Element.prototype.scrollIntoView).mock.contexts[0] as Element;
-    expect(target.id).toBe("about");
+    await waitFor(() => expect(window.scrollTo).toHaveBeenCalledWith(0, 0));
+    expect(window.location.hash).toBe("");
   });
   it("scrolls to the top when navigating to another page", async () => {
     renderAt("/");
@@ -82,12 +117,13 @@ describe("App", () => {
   });
 
   it("scrolls again when the same section link is clicked twice", async () => {
-    renderAt("/#contact");
+    renderAt("/");
+    await screen.findByRole("heading", { name: "Syella Pinheiro" });
+    fireEvent.click(navLink("Contato"));
     await waitFor(() => expect(scrolledIds()).toContain("contact"));
     const before = scrolledIds().filter((id) => id === "contact").length;
 
     fireEvent.click(navLink("Contato"));
-
     await waitFor(() =>
       expect(scrolledIds().filter((id) => id === "contact").length).toBeGreaterThan(before),
     );
@@ -105,7 +141,7 @@ describe("App", () => {
     const before = scrolledIds().length;
 
     await act(async () => {
-      resolveAlbums([{ id: 1, createdAt: "2026-12-21T14:00:00Z", photoCount: 2, coverPhotoUrl: "http://x/1" }]);
+      resolveAlbums([{ id: 1, name: "test-album", createdAt: "2026-12-21T14:00:00Z", photoCount: 2, coverPhotoUrl: "http://x/1" }]);
     });
 
     expect(await screen.findByRole("heading", { name: "Álbuns" })).toBeInTheDocument();
@@ -123,7 +159,7 @@ describe("App", () => {
 
   it("the brand link goes back to the top even from /#about", async () => {
     renderAt("/#about");
-    await waitFor(() => expect(scrolledIds()).toContain("about"));
+    await waitFor(() => expect(window.scrollTo).toHaveBeenCalledWith(0, 0));
     vi.mocked(window.scrollTo).mockClear();
 
     fireEvent.click(navLink("Syella Pinheiro"));

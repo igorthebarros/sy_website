@@ -78,3 +78,21 @@ dotnet build sy_api/sy_api.slnx --no-restore
 ```
 
 See [Telegram Bot Integration](PROJECT_DOCUMENTATION.md#telegram-bot-integration) for configuration details and [the testing checklist](markdowns/testing-checklist.md#manual-local-integration-validation--2026-10-08) for the verified local test.
+
+## Test the current project
+
+For the complete manual Telegram, SQLite, image and website integration procedure, see [Manual End-to-End Testing Guide](markdowns/manual-end-to-end-testing.md).
+
+On Windows, run the complete local validation from the repository root:
+
+```powershell
+.\scripts\Test-Project.ps1
+```
+
+The script restores and builds the backend, runs all backend and frontend tests, builds the frontend, starts Docker Compose, and checks the website, health endpoint, album API, SPA route fallback, and Telegram secret rejection. It stops the Compose stack after the test unless `-KeepContainersRunning` is provided.
+
+To skip container checks in environments without Docker:
+
+```powershell
+.\scripts\Test-Project.ps1 -SkipDocker
+```

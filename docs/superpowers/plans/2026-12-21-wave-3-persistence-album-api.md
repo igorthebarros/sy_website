@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Record every Telegram upload in a SQLite database and expose a read-only public album API that serves photos by id, never exposing internal album names.
+**Goal:** Record every Telegram upload in a SQLite database and expose a read-only public album API that serves photos by id and uses the photographer-approved `/shoot` name as the public album title (decision updated 2026-12-27).
 
 **Architecture:** EF Core `SyDbContext` and an `IPhotoStorage` (local disk) live in `Infrastructure`. `Service` gets a DB-backed `IAlbumStore` (active album per chat) and an `IAlbumQueryService` (public read model). `TelegramService` writes files through storage and rows through the context. Two new controllers in `API` (`AlbumsController`, `PhotosController`) serve the public endpoints.
 
@@ -14,7 +14,7 @@
 
 - Layering: `API` → `Service` → `Infrastructure`. `Infrastructure` references no other project.
 - EF packages pinned to `10.0.0`. Add packages with `--no-restore`, then restore from nuget.org only: `dotnet restore sy_api/sy_api.slnx --source https://api.nuget.org/v3/index.json`. Build and test with `--no-restore`.
-- The internal album name (`Photoshoot.Name`, from `/shoot`) and storage keys **never appear in any public response**. Public identifiers are integer ids only.
+- The `/shoot` name (`Photoshoot.Name`) is included as the public title in album listings. Storage keys never appear in public responses; photo URLs use integer ids.
 - Album `default` and albums with 0 photos are invisible publicly: omitted from listings, `404` on their photos endpoint, `404` on the content of their photos.
 - Accepted image types: `image/jpeg` → `.jpg`, `image/png` → `.png`, `image/webp` → `.webp`. Telegram "photo" uploads are always `image/jpeg`.
 - Storage key format: `{sanitizedAlbumName}/{Guid:N}{ext}`.
@@ -178,7 +178,7 @@ Flow per file (photo = largest size, `image/jpeg`; document = its `mime_type`):
     - `GetPublicAlbumPhotos_OrdersByUploadTime`, and returns `null` for the `default` id, the `empty` id and `9999`.
     - `GetPublicPhotoFile_ReturnsNullForPhotoInDefaultAlbum`, and returns key and type for a public photo.
   - `AlbumApiControllerTests` (controllers built directly with a `TestDatabase` context, a `LocalPhotoStorage` on a temp root and a `DefaultHttpContext`):
-    - `GetAlbums_ReturnsDtosWithoutInternalNames`: serialize the `Ok` value with `JsonSerializer` → the JSON contains `"coverPhotoUrl":"/api/photos/` and does **not** contain the internal album names (`"secret-client-name"`).
+    - `GetAlbums_ReturnsPublicAlbumNames`: serialize the `Ok` value with `JsonSerializer` → the JSON includes the `/shoot` name and `"coverPhotoUrl":"/api/photos/`, while excluding `default` and empty albums.
     - `GetAlbumPhotos_Returns404ForHiddenAlbum`.
     - `GetPhotoContent_StreamsFileWithTypeAndCacheHeader`: the result is a `FileStreamResult` with `ContentType == "image/png"`; the response header `Cache-Control == "public, max-age=31536000, immutable"`.
     - `GetPhotoContent_Returns404WhenFileMissingOnDisk`: the row exists, the file does not → `NotFoundResult`.
@@ -191,7 +191,7 @@ Flow per file (photo = largest size, `image/jpeg`; document = its `mime_type`):
 
 **Files:**
 - Modify: `README.md` (User Secrets example: `dotnet user-secrets set "ConnectionStrings:SyDatabase" "Data Source=$env:LOCALAPPDATA\SyPortfolio\sy.db" --project ".\sy_api\API\API.csproj"`)
-- Modify: `PROJECT_DOCUMENTATION.md` (album API contract: routes, DTO fields, visibility rules, internal name never public; Telegram behavior: accepted types, dedup)
+- Modify: `PROJECT_DOCUMENTATION.md` (album API contract: routes, DTO fields including public title, visibility rules; Telegram behavior: accepted types, dedup)
 - Modify: `markdowns/project-review-and-action-plan.md` (tick the Wave 3 checklist; status row; issue register Q4 → Done; D1 "album read API unspecified" → Done)
 - Modify: `markdowns/testing-checklist.md` (baseline count, Wave 3 coverage table, merge-log line)
 
