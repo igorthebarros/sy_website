@@ -5,7 +5,7 @@ export type Album = {
   /** ISO timestamp in UTC. */
   createdAt: string;
   photoCount: number;
-  /** Absolute URL of the cover thumbnail. */
+  /** Absolute URL of the cover display image. */
   coverPhotoUrl: string;
 };
 

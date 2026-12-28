@@ -6,7 +6,7 @@
 
 .footer-icons a {
   font-size: 20px;
-  color: var(--text);
+  color: var(--bg);
   transition: transform 180ms ease, color 180ms ease;
   display: inline-flex;
   align-items: center;
@@ -16,7 +16,7 @@
 }
 
 .footer-icons a:hover {
-  color: var(--accent);
+  color: var(--secondary);
   transform: translateY(-3px);
 }
 
@@ -28,12 +28,13 @@
   justify-content: center;
   padding: 42px 20px 28px;
   gap: 10px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--accent);
+  background: var(--accent);
 }
 
 .footer-copy {
   font-size: 13px;
   margin: 0;
   text-align: center;
-  color: var(--muted);
+  color: var(--bg);
 }

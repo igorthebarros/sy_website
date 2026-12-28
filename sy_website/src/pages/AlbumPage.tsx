@@ -130,7 +130,7 @@ export default function AlbumPage() {
                     aria-label={`Ampliar foto ${index + 1} de ${albumName}`}
                   >
                     <img
-                      src={photo.thumbnailUrl}
+                      src={photo.url}
                       alt={`Foto ${index + 1} de ${albumName}`}
                       loading="lazy"
                       width={photo.width ?? undefined}

@@ -57,7 +57,7 @@ describe("App", () => {
     expect(nav.querySelector('a[href="/#contact"]')).toHaveTextContent("Contato");
   });
 
-  it("puts Sobre before Álbuns and omits the Instagram gallery", async () => {
+  it("puts Sobre after Álbuns and omits the Instagram gallery", async () => {
     vi.mocked(getAlbums).mockResolvedValue([
       {
         id: 2,
@@ -76,7 +76,7 @@ describe("App", () => {
     expect(albumsSection).not.toBeNull();
 
     expect(
-      aboutSection!.compareDocumentPosition(albumsSection!) & Node.DOCUMENT_POSITION_FOLLOWING,
+      albumsSection!.compareDocumentPosition(aboutSection!) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(container.querySelector(".hero-image")).toHaveAttribute("src", "http://x/1");
     expect(albumsHeading).toBeInTheDocument();
@@ -99,12 +99,11 @@ describe("App", () => {
     expect(document.querySelector("#albums")).not.toBeInTheDocument();
   });
 
-  it("HomePage scrolls to the hash target", async () => {
+  it("HomePage loads at the top instead of scrolling to an initial hash", async () => {
     renderAt("/#about");
 
-    await waitFor(() => expect(Element.prototype.scrollIntoView).toHaveBeenCalled());
-    const target = vi.mocked(Element.prototype.scrollIntoView).mock.contexts[0] as Element;
-    expect(target.id).toBe("about");
+    await waitFor(() => expect(window.scrollTo).toHaveBeenCalledWith(0, 0));
+    expect(window.location.hash).toBe("");
   });
   it("scrolls to the top when navigating to another page", async () => {
     renderAt("/");
@@ -118,12 +117,13 @@ describe("App", () => {
   });
 
   it("scrolls again when the same section link is clicked twice", async () => {
-    renderAt("/#contact");
+    renderAt("/");
+    await screen.findByRole("heading", { name: "Syella Pinheiro" });
+    fireEvent.click(navLink("Contato"));
     await waitFor(() => expect(scrolledIds()).toContain("contact"));
     const before = scrolledIds().filter((id) => id === "contact").length;
 
     fireEvent.click(navLink("Contato"));
-
     await waitFor(() =>
       expect(scrolledIds().filter((id) => id === "contact").length).toBeGreaterThan(before),
     );
@@ -159,7 +159,7 @@ describe("App", () => {
 
   it("the brand link goes back to the top even from /#about", async () => {
     renderAt("/#about");
-    await waitFor(() => expect(scrolledIds()).toContain("about"));
+    await waitFor(() => expect(window.scrollTo).toHaveBeenCalledWith(0, 0));
     vi.mocked(window.scrollTo).mockClear();
 
     fireEvent.click(navLink("Syella Pinheiro"));

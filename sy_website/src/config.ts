@@ -10,5 +10,5 @@ export function apiUrl(path: string): string {
 
 // Contact channels (open question O1 in markdowns/open-questions-photographer.md).
 export const WHATSAPP_URL = "https://wa.me/5541988258888";
-export const INSTAGRAM_URL = "https://instagram.com/syellapinheiro.co";
+export const INSTAGRAM_URL = "https://instagram.com/syellapinheiro";
 export const CONTACT_EMAIL = "syellapinheiro@gmail.com";

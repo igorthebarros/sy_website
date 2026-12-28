@@ -1,15 +1,17 @@
 :root {
   font-family: "Inter", sans-serif;
-  color: #28241f;
-  background: #f6f3ed;
+  color: #292124;
+  background: #F7F2EA;
 
-  --bg: #f6f3ed;
-  --surface: #fffdf9;
-  --text: #28241f;
-  --accent: #946b43;
-  --muted: #716b64;
-  --line: #e5ded3;
-  --dark: #201e1b;
+  --bg: #F7F2EA;
+  --surface: #F7F2EA;
+  --secondary: #E6D7CC;
+  --text: #292124;
+  --accent: #61243D;
+  --muted: #292124;
+  --line: #B57560;
+  --dark: #292124;
+  --clay: #B57560;
 }
 
 * {
@@ -31,6 +33,7 @@ body {
 h1, h2, h3 {
   font-family: "Playfair Display", serif;
   font-weight: 500;
+  color: var(--accent);
 }
 
 .section {
@@ -58,7 +61,7 @@ h1, h2, h3 {
 }
 
 ::selection {
-  background: #dfcbb1;
+  background: #E6D7CC;
   color: var(--dark);
 }
 

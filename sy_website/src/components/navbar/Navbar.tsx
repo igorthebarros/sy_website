@@ -13,9 +13,9 @@ export default function Navbar() {
       <Link to="/" className="gold brand">Syella Pinheiro</Link>
 
       <div className="nav-links">
-        <Link to="/#about">Sobre</Link>
         <Link to="/albums">Álbuns</Link>
-        <Link to="/#contact" className="nav-contact">Contato</Link>
+        <Link to="/#contact" state={{ scrollTarget: "contact" }} className="nav-contact">Contato</Link>
+        <Link to="/#about" state={{ scrollTarget: "about" }}>Sobre</Link>
       </div>
     </motion.nav>
   );

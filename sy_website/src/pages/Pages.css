@@ -9,7 +9,7 @@
 
 .page-title {
   margin: 0 0 12px;
-  color: var(--text);
+  color: var(--accent);
   font-size: clamp(2.8rem, 6vw, 5rem);
   letter-spacing: -0.045em;
 }
@@ -33,7 +33,7 @@
 }
 
 .error {
-  color: #9a4639;
+  color: var(--accent);
 }
 
 /* Masonry columns: each photo keeps its own proportions (portraits stay whole);
@@ -65,7 +65,7 @@
   display: block;
   cursor: zoom-in;
   border-radius: 2px;
-  background: #e9e3da;
+  background: var(--secondary);
   transition: opacity 0.3s ease;
 }
 

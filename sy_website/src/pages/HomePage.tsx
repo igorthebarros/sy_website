@@ -7,13 +7,14 @@ import type { Album } from "../models/Album";
 import { getAlbums } from "../services/AlbumService";
 
 export default function HomePage() {
-  const { hash, key } = useLocation();
+  const { hash, key, state } = useLocation();
   const [albums, setAlbums] = useState<Album[] | null>(null);
 
   const scrollToHash = useCallback(() => {
-    if (!hash) return;
-    document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: "smooth" });
-  }, [hash]);
+    const scrollTarget = (state as { scrollTarget?: string } | null)?.scrollTarget;
+    if (!scrollTarget) return;
+    document.getElementById(scrollTarget)?.scrollIntoView({ behavior: "smooth" });
+  }, [state]);
 
   useEffect(() => {
     document.title = "Syella Pinheiro — Fotografia de Casamentos, Aniversários e Infantil";
@@ -37,13 +38,13 @@ export default function HomePage() {
   // `key` changes on every navigation, so clicking the same link again scrolls again.
   useEffect(() => {
     scrollToHash();
-  }, [scrollToHash, key]);
+  }, [scrollToHash, key, hash]);
 
   return (
     <>
       <Hero coverPhotoUrl={albums?.[0]?.coverPhotoUrl} />
-      <About />
       <AlbumsSection albums={albums} onSettled={scrollToHash} />
+      <About />
     </>
   );
 }

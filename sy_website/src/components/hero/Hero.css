@@ -4,7 +4,7 @@
   min-height: min(820px, 100svh);
   padding: 112px clamp(22px, 7vw, 100px) 72px;
   background:
-    radial-gradient(ellipse at 12% 85%, rgba(212, 194, 168, 0.22), transparent 36%),
+    radial-gradient(ellipse at 12% 85%, rgba(230, 215, 204, 0.32), transparent 36%),
     var(--bg);
 }
 
@@ -24,7 +24,7 @@
 
 .hero-title {
   margin: 16px 0 22px;
-  color: var(--text);
+  color: var(--accent);
   font-size: clamp(3.7rem, 7.2vw, 7rem);
   font-weight: 500;
   letter-spacing: -0.065em;
@@ -77,12 +77,12 @@
 }
 
 .hero-link-primary {
-  background: var(--dark);
-  color: #fffdf9;
+  background: var(--accent);
+  color: var(--bg);
 }
 
 .hero-link-primary:hover {
-  background: var(--accent);
+  background: var(--dark);
   transform: translateY(-2px);
 }
 
@@ -105,7 +105,7 @@
   max-width: 480px;
   justify-self: end;
   aspect-ratio: 0.82;
-  background: #e6ded3;
+  background: var(--secondary);
 }
 
 .hero-image {
@@ -120,7 +120,7 @@
   position: absolute;
   z-index: 1;
   inset: 14px -14px -14px 14px;
-  border: 1px solid rgba(148, 107, 67, 0.55);
+  border: 1px solid rgba(181, 117, 96, 0.55);
   content: "";
   pointer-events: none;
 }
@@ -128,7 +128,7 @@
 .hero-visual-empty {
   display: grid;
   place-items: center;
-  background: linear-gradient(145deg, #e6ded3, #eee9df 58%, #d8cbbb);
+  background: linear-gradient(145deg, #E6D7CC, #F7F2EA 58%, #B57560);
 }
 
 .hero-image-placeholder {
@@ -136,7 +136,7 @@
   width: 68%;
   aspect-ratio: 1;
   place-items: center;
-  border: 1px solid rgba(148, 107, 67, 0.4);
+  border: 1px solid rgba(181, 117, 96, 0.55);
   border-radius: 50%;
   color: var(--accent);
   font-family: "Playfair Display", serif;

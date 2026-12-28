@@ -21,14 +21,14 @@
 .album-card:hover,
 .album-card:focus-visible {
   transform: translateY(-5px);
-  border-color: rgba(148, 107, 67, 0.5);
-  box-shadow: 0 18px 36px rgba(40, 36, 31, 0.1);
+  border-color: rgba(181, 117, 96, 0.5);
+  box-shadow: 0 18px 36px rgba(41, 33, 36, 0.1);
 }
 
 .album-card-cover {
   aspect-ratio: 1.15 / 1;
   overflow: hidden;
-  background: #e9e3da;
+  background: var(--secondary);
 }
 
 .album-card-cover img {
@@ -49,7 +49,7 @@
 
 .album-card-info h3 {
   margin: 0 0 10px;
-  color: var(--text);
+  color: var(--accent);
   font-size: clamp(1.4rem, 2vw, 1.8rem);
   letter-spacing: -0.02em;
 }
@@ -83,6 +83,7 @@
 
 .albums-section {
   border-top: 1px solid var(--line);
+  background: var(--secondary);
 }
 
 .section-heading {
@@ -91,7 +92,7 @@
 
 .section-heading h2 {
   margin: 10px 0 0;
-  color: var(--text);
+  color: var(--accent);
   font-size: clamp(2.8rem, 5.5vw, 5rem);
   letter-spacing: -0.045em;
   line-height: 1;

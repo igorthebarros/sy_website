@@ -11,7 +11,7 @@ function album(id: number): Album {
     name: `Shoot ${id}`,
     createdAt: "2026-12-21T14:00:00Z",
     photoCount: 3,
-    coverPhotoUrl: `http://api/api/photos/${id}/thumbnail`,
+    coverPhotoUrl: `http://api/api/photos/${id}/content`,
   };
 }
 
@@ -77,7 +77,7 @@ describe("AlbumCard", () => {
     expect(screen.getByRole("heading", { name: "Pexels" })).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Capa de Pexels" })).toHaveAttribute(
       "src",
-      "http://api/api/photos/12/thumbnail",
+      "http://api/api/photos/12/content",
     );
     expect(screen.getByText("21 de dezembro de 2026")).toBeInTheDocument();
     expect(screen.getByText("1 foto")).toBeInTheDocument();
