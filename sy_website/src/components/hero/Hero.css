@@ -10,10 +10,10 @@
 
 .hero-layout {
   display: grid;
-  grid-template-columns: minmax(0, 0.92fr) minmax(340px, 0.78fr);
+  grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr);
   align-items: center;
-  gap: clamp(48px, 8vw, 124px);
-  width: min(100%, 1220px);
+  gap: clamp(40px, 6vw, 88px);
+  width: min(100%, 1320px);
   margin: 0 auto;
 }
 
@@ -25,7 +25,7 @@
 .hero-title {
   margin: 16px 0 22px;
   color: var(--accent);
-  font-size: clamp(3.7rem, 7.2vw, 7rem);
+  font-size: clamp(3rem, 5.2vw, 5.2rem);
   font-weight: 500;
   letter-spacing: -0.065em;
   line-height: 0.98;
@@ -102,9 +102,9 @@
 .hero-visual {
   position: relative;
   width: 100%;
-  max-width: 480px;
+  max-width: 700px;
   justify-self: end;
-  aspect-ratio: 2 / 3;
+  aspect-ratio: 7 / 5;
   background: var(--secondary);
 }
 
@@ -113,7 +113,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center;
+  object-position: left center;
 }
 
 .hero-visual::before {
@@ -144,12 +144,17 @@
   }
 
   .hero-layout {
-    grid-template-columns: minmax(0, 1fr) minmax(250px, 0.78fr);
-    gap: 44px;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: 32px;
   }
 
   .hero-title {
-    font-size: clamp(3.3rem, 8vw, 5.5rem);
+    font-size: clamp(2.6rem, 6vw, 5rem);
+  }
+
+  .hero .eyebrow {
+    font-size: 0.6rem;
+    letter-spacing: 0.12em;
   }
 }
 
@@ -165,11 +170,12 @@
 
   .hero-content {
     max-width: 100%;
+    grid-row: 2;
   }
 
   .hero-title {
     margin: 12px 0 16px;
-    font-size: clamp(3.5rem, 15vw, 5.4rem);
+    font-size: clamp(3rem, 13vw, 4.8rem);
   }
 
   .hero-actions {
@@ -177,8 +183,10 @@
   }
 
   .hero-visual {
-    width: min(82%, 390px);
+    width: 100%;
+    max-width: 560px;
     justify-self: center;
+    grid-row: 1;
   }
 
   .hero-image-caption {

@@ -44,7 +44,7 @@ describe("App", () => {
   it("redirects unknown routes to home", async () => {
     renderAt("/does-not-exist");
 
-    expect(await screen.findByRole("heading", { name: "Syella Pinheiro" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "O agora, para sempre." })).toBeInTheDocument();
   });
 
   it("Navbar has no Projetos link and links Álbuns to /albums", async () => {
@@ -78,7 +78,7 @@ describe("App", () => {
     expect(
       albumsSection!.compareDocumentPosition(aboutSection!) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    expect(screen.getByRole("img", { name: "Retrato de mulher sentada em poltrona" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Mulher relaxando em poltrona durante ensaio fotográfico" })).toBeInTheDocument();
     expect(albumsHeading).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Últimos trabalhos" })).not.toBeInTheDocument();
     expect(getInstagramPosts).not.toHaveBeenCalled();
@@ -87,15 +87,15 @@ describe("App", () => {
   it("footer is the contact anchor target", async () => {
     const { container } = renderAt("/");
 
-    await screen.findByRole("heading", { name: "Syella Pinheiro" });
+    await screen.findByRole("heading", { name: "O agora, para sempre." });
     expect(container.querySelector("footer#contact")).not.toBeNull();
   });
 
   it("shows the landing page photo when there are no public albums", async () => {
     renderAt("/");
 
-    await screen.findByRole("heading", { name: "Syella Pinheiro" });
-    expect(screen.getByRole("img", { name: "Retrato de mulher sentada em poltrona" })).toBeInTheDocument();
+    await screen.findByRole("heading", { name: "O agora, para sempre." });
+    expect(screen.getByRole("img", { name: "Mulher relaxando em poltrona durante ensaio fotográfico" })).toBeInTheDocument();
     expect(document.querySelector("#albums")).not.toBeInTheDocument();
   });
 
@@ -107,7 +107,7 @@ describe("App", () => {
   });
   it("scrolls to the top when navigating to another page", async () => {
     renderAt("/");
-    await screen.findByRole("heading", { name: "Syella Pinheiro" });
+    await screen.findByRole("heading", { name: "O agora, para sempre." });
     vi.mocked(window.scrollTo).mockClear();
 
     fireEvent.click(navLink("Álbuns"));
@@ -118,7 +118,7 @@ describe("App", () => {
 
   it("scrolls again when the same section link is clicked twice", async () => {
     renderAt("/");
-    await screen.findByRole("heading", { name: "Syella Pinheiro" });
+    await screen.findByRole("heading", { name: "O agora, para sempre." });
     fireEvent.click(navLink("Contato"));
     await waitFor(() => expect(scrolledIds()).toContain("contact"));
     const before = scrolledIds().filter((id) => id === "contact").length;
@@ -151,7 +151,7 @@ describe("App", () => {
   it("footer contact icons have accessible names", async () => {
     renderAt("/");
 
-    await screen.findByRole("heading", { name: "Syella Pinheiro" });
+    await screen.findByRole("heading", { name: "O agora, para sempre." });
     const footer = document.querySelector("footer#contact") as HTMLElement;
     const names = [...footer.querySelectorAll("a")].map((a) => a.getAttribute("aria-label"));
     expect(names).toEqual(["Instagram", "WhatsApp", "E-mail"]);

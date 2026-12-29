@@ -17,7 +17,7 @@ export default function HomePage() {
   }, [state]);
 
   useEffect(() => {
-    document.title = "Syella Pinheiro — Fotografia de Casamentos, Aniversários e Infantil";
+    document.title = "Syella Pinheiro — Fotografia de Mulheres e Famílias";
 
     let active = true;
     getAlbums()

@@ -23,11 +23,14 @@ export default function Hero() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7 }}
         >
-          <p className="eyebrow">FOTOGRAFIA COM SENSIBILIDADE</p>
+          <p className="eyebrow">FOTOGRAFIA COM AFETO</p>
           <h1 className="hero-title" id="hero-title">
-            Syella <em>Pinheiro</em>
+            O agora,
+            <em>para sempre.</em>
           </h1>
-          <p className="hero-subtitle">Casamentos, aniversários e infância</p>
+          <p className="hero-subtitle">
+            Retratos de mulheres em todas as fases da vida e memórias de família.
+          </p>
           <div className="hero-actions">
             <a className="hero-link-primary" href="#albums" onClick={scrollToNextSection}>
               Ver álbuns <span aria-hidden="true">↗</span>
@@ -42,7 +45,7 @@ export default function Hero() {
           <img
             className="hero-image"
             src={landingPhoto}
-            alt="Retrato de mulher sentada em poltrona"
+            alt="Mulher relaxando em poltrona durante ensaio fotográfico"
             fetchPriority="high"
           />
           <p className="hero-image-caption">Curitiba · Paraná</p>
