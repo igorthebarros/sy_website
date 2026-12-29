@@ -1,23 +1,25 @@
 # Wave 4 — Optimized Photos + Albums on the Website Implementation Plan
 
+> **Archive status:** Wave 4 is implemented on `main`. This is the original execution plan; unchecked task boxes are historical tracking, not current work items. The implementation uses SkiaSharp (not ImageSharp), and the current home order is Hero → Albums → About, differing from the former design decision to place About first. See [the testing checklist](../../../markdowns/testing-checklist.md) for current verification.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Serve reduced-quality photo variants (display + thumbnail, metadata stripped, originals discarded) and show the albums after About on the home page, plus an all-albums page and album pages with zoom and a WhatsApp call to action.
+**Goal:** Serve processed photo variants (display + thumbnail, metadata stripped, originals discarded) and show albums on the home page, plus an all-albums page and album pages with zoom and a WhatsApp call to action. The original design requested About before Albums; the current implementation order is Hero → Albums → About.
 
 **Architecture:**
-- **Backend:** an `IPhotoProcessor` in Infrastructure (ImageSharp 3.1.12) turns downloaded bytes into display and thumbnail JPEGs. `TelegramService` stores both and never the original. The public API adds a thumbnail endpoint and new DTO fields.
+- **Backend:** an `IPhotoProcessor` in Infrastructure (SkiaSharp 3.119.4) turns downloaded bytes into display and thumbnail JPEGs. `TelegramService` stores both and never the original. The public API adds a thumbnail endpoint and new DTO fields.
 - **Frontend:** `react-router-dom` routes (`/`, `/albums`, `/albums/:id`), an `AlbumService` over the Wave 3 API, and album components that reuse `react-photo-view` for zoom.
 
 **Tech Stack:**
-- Backend: .NET 10, EF Core 10.0.16 + SQLite, SixLabors.ImageSharp 3.1.12, xUnit.
-- Frontend: React 19, Vite 7, TypeScript 5.9, react-router-dom 7, react-photo-view, Vitest 3.2 + React Testing Library + jsdom.
+- Backend: .NET 10, EF Core 10.0.16 + SQLite, SkiaSharp 3.119.4, xUnit.
+- Frontend: React 19, Vite 7, TypeScript 5.9, react-router-dom 7, react-photo-view, Vitest 4 + React Testing Library + jsdom.
 
 **Spec:** `docs/superpowers/specs/2026-12-21-wave-4-albums-design.md`. Content questions are tracked in `markdowns/open-questions-photographer.md`.
 
 ## Global Constraints
 
 **Backend**
-- `SixLabors.ImageSharp` **3.1.12** exactly, never 4.x (license not verified).
+- Photo processing uses `SkiaSharp` **3.119.4**. The ImageSharp-specific steps below describe the rejected initial approach and are not implementation instructions.
 - Display: longest side ≤ **2048** px, JPEG quality **85**.
 - Thumbnail: longest side ≤ **600** px, JPEG quality **80**.
 - Never upscale, apply `AutoOrient`, flatten transparency onto **white**.
@@ -219,7 +221,7 @@
 
   Render inside a `MemoryRouter`, and mock `../../services/AlbumService` with `vi.mock`.
 - [ ] **Step 2: Run and see them fail** with `npm test`.
-- [ ] **Step 3: Implement.** Use `Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "long", year: "numeric", timeZone })`. Card styles follow the existing dark/gold look: 4:3 cover with `object-fit: cover` and gold heading.
+- [ ] **Step 3: Implement.** Use `Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "long", year: "numeric", timeZone })`. Card styles use the current ivory, rose-sand, berry, dark-coffee and clay palette: 4:3 cover with `object-fit: cover`.
 - [ ] **Step 4: Run** `npm test` and `npm run build`. Expected: pass.
 - [ ] **Step 5: Commit** — `feat(web): add album cards and home albums section`
 
@@ -235,7 +237,7 @@
 - Produces:
   - `App()`: `<Routes>` with `/` → `HomePage`, `/albums` → `AlbumsPage`, `/albums/:id` → `AlbumPage` and `*` → `<Navigate to="/" replace />`. `Navbar` and `Footer` render on every route.
   - `HomePage()`:
-    - renders Hero, About, then AlbumsSection; the Instagram `Gallery` is not rendered on the homepage (decision updated 2026-12-27);
+    - renders Hero, AlbumsSection, then About; the Instagram `Gallery` is not rendered on the homepage;
     - on mount, and whenever `location.hash` changes, calls `document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: "smooth" })`.
   - `AlbumsPage()`: heading `Álbuns`, `AlbumGrid` with all albums, the empty state `Novos álbuns em breve.`, and loading and error states.
   - `AlbumPage()`:

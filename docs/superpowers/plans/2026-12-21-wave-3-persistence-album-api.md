@@ -1,5 +1,7 @@
 # Wave 3 — Persistence & Album API Implementation Plan
 
+> **Archive status:** Wave 3 is implemented on `main`. This is the original execution plan; unchecked task boxes are historical tracking, not current work items. See [the testing checklist](../../../markdowns/testing-checklist.md) for current verification.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Record every Telegram upload in a SQLite database and expose a read-only public album API that serves photos by id and uses the photographer-approved `/shoot` name as the public album title (decision updated 2026-12-27).

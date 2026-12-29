@@ -1,14 +1,15 @@
 # Como um site de fotógrafo converte clientes, e como aplicar no SY Photography
 
-> **Data:** 2026-12-21 · **Atualizado:** 2026-12-27, com a decisão de colocar Sobre antes dos Álbuns e remover a galeria do Instagram
+> **Data:** 2026-12-21 · **Atualizado:** 2026-12-29
 > **Contexto:** pesquisa feita antes da Onda 4 (álbuns no frontend) para decidir onde e como mostrar os álbuns enviados pelo Telegram.
 > **Objetivo do site:** portfólio público para **prospecção de clientes**. O visitante só vê as fotos, com zoom; não edita nem apaga nada.
+> **Nota de estado:** este é um registro de pesquisa e propostas da Onda 4, não uma descrição completa do runtime. No `main` atual, a home está em ordem Hero → Álbuns → Sobre; a galeria Instagram não é renderizada. Consulte [PROJECT_DOCUMENTATION.md](../PROJECT_DOCUMENTATION.md) para o comportamento atual.
 
 ---
 
 ## 1. Resumo
 
-- **Os álbuns ficam na home depois de Sobre**, conforme decisão de 2026-12-27. A pesquisa originalmente recomendava colocá-los logo abaixo do Hero; a ordem final prioriza a apresentação da fotógrafa antes do portfólio.
+- **Os álbuns ficam na home.** A proposta desta pesquisa era colocá-los depois de Sobre, mas o `HomePage` atual renderiza Hero → Álbuns → Sobre. A ordem implementada diverge daquela proposta.
 - **A home mostra uma seleção curta** (os 6 álbuns mais recentes), com um link para ver todos. Cada álbum tem a própria página, com as fotos e o zoom.
 - **O que mais pesa na conversão, além da posição:**
   - velocidade (fotos leves);
@@ -34,7 +35,7 @@
 **O que isso significa aqui:**
 - Uma página separada, acessível só pelo menu, exige exatamente o clique que muitos visitantes não dão.
 - Uma seção no fim da home recebe pouca atenção.
-- A pesquisa recomenda **logo depois do Hero**, com um sinal claro de que há mais conteúdo abaixo; a decisão final de 2026-12-27 coloca Sobre antes dos álbuns.
+- A pesquisa recomenda **logo depois do Hero**, com um sinal claro de que há mais conteúdo abaixo. Essa recomendação coincide com a ordem atual do código: Hero → Álbuns → Sobre.
 
 ### 2.2 Boas práticas de sites de fotógrafos de casamento
 
@@ -82,16 +83,16 @@ Cada passo perde gente. O site precisa encurtar o caminho entre **ver o trabalho
 ┌─────────────────────────────────────────────┐
 │ Navbar: Álbuns · Sobre · Contato             │
 ├─────────────────────────────────────────────┤
-│ HERO  Syella Pinheiro                        │
-│       Casamentos • Aniversários • Infantil   │
+│ HERO  O agora, para sempre.                  │
+│       Mulheres em todas as fases e famílias │
 │       ⌄ (indica que há mais abaixo)          │
-├─────────────────────────────────────────────┤
-│ SOBRE (história da fotógrafa)                │
 ├─────────────────────────────────────────────┤
 │ ÁLBUNS (6 mais recentes, em grade)           │
 │ [capa] [capa] [capa]                         │
 │ [capa] [capa] [capa]                         │
 │        Ver todos os álbuns →                 │
+├─────────────────────────────────────────────┤
+│ SOBRE (história da fotógrafa)                │
 ├─────────────────────────────────────────────┤
 │ DEPOIMENTOS (futuro)                         │
 ├─────────────────────────────────────────────┤
@@ -99,7 +100,7 @@ Cada passo perde gente. O site precisa encurtar o caminho entre **ver o trabalho
 └─────────────────────────────────────────────┘
 ```
 
-- **Ordem atualizada (2026-12-27):** "Sobre" comes before "Álbuns", per the photographer's request.
+- **Ordem implementada:** Hero, Álbuns, Sobre. A decisão anterior de colocar Sobre antes dos Álbuns não está refletida no código e precisa ser confirmada antes de mudar a interface.
 - **Seta no Hero:** combate a ilusão de que a página terminou.
 - **Menu:** "Projetos" passa a apontar para os Álbuns. O Instagram fica acessível pelo link social no rodapé; a seção duplicada de trabalhos recentes foi removida da home.
 
@@ -122,22 +123,20 @@ Cada passo perde gente. O site precisa encurtar o caminho entre **ver o trabalho
 
 ### 4.5 Velocidade e celular
 
-- **Miniaturas (decidido e feito na Onda 4):** a capa e a grade usam a miniatura (até 600 px) e o zoom usa a versão de exibição (até 2048 px, JPEG qualidade 85). **A original nunca é guardada nem servida.** Os metadados pessoais (EXIF, GPS) são removidos no upload.
-- `loading="lazy"` em todas as imagens, como a galeria atual já faz.
-- Resolver os TODOs de CSS do Hero e da Galeria. A grade passa a ter 1 coluna no celular, 2 no tablet e 3 no desktop.
+- **Miniaturas (implementadas na Onda 4):** a capa e a grade usam a miniatura (até 600 px) e o zoom usa a versão de exibição (até 2048 px, JPEG qualidade 85). **A original nunca é guardada nem servida.** Os metadados pessoais (EXIF, GPS) são removidos no upload.
+- As imagens dos álbuns usam carregamento lazy; o layout dos álbuns se adapta a celular, tablet e desktop.
 
 ### 4.6 Confiança e contato
 
 - **WhatsApp mais visível:** no menu ("Contato") e no fim de cada álbum, além do rodapé.
 - **Depoimentos:** seção futura com 3 a 5 depoimentos reais. Precisa de conteúdo da fotógrafa.
-- **Sobre:** trocar as fotos do Unsplash e o texto genérico por conteúdo real (pendência da Onda 1).
+- **Sobre:** texto em português e retrato da fotógrafa já foram atualizados; confira [perguntas em aberto](./open-questions-photographer.md) para o restante do conteúdo pendente.
 
 ### 4.7 SEO básico
 
-- `<html lang="pt-BR">` e um `<title>` como "Syella Pinheiro — Fotografia de Casamentos, Aniversários e Infantil".
-- `meta description` com o que a fotógrafa faz e a cidade ou região atendida (a confirmar com ela).
-- Imagem de compartilhamento (`og:image`) para quando o link for enviado no WhatsApp ou no Instagram.
-- `alt` descritivo nas fotos (por exemplo, "Foto do Álbum 12"), sem nomes de clientes.
+- Implementado: `<html lang="pt-BR">`, título e descrição sobre fotografia de mulheres e famílias em Curitiba, além de `og:title` e `og:description`.
+- Pendente: `og:image` real e domínio de produção para a URL pública da imagem.
+- Usar `alt` descritivo sem nomes de clientes.
 
 ---
 
@@ -145,15 +144,15 @@ Cada passo perde gente. O site precisa encurtar o caminho entre **ver o trabalho
 
 | Item | Onda |
 |---|---|
-| Seção de álbuns na home, depois de Sobre, com os 6 mais recentes | 4 ✅ |
+| Seção com os 6 álbuns mais recentes na home | 4 ✅ (runtime atual: Hero → Álbuns → Sobre; difere da decisão anterior registrada) |
 | Página `/albums` e página `/albums/:id` com grade e zoom | 4 ✅ |
 | Chamada para o WhatsApp no fim do álbum e "Contato" no menu | 4 ✅ |
 | Seta no Hero e ajustes de celular (TODOs de CSS) | 4 ✅ |
 | SEO básico (título, idioma, descrição); `og:image` aguarda foto real (C1) | 4 ✅ (parcial) |
 | Miniaturas para capas e grade, sem original e sem metadados | 4 ✅ |
-| Conteúdo real no Sobre | 1 (pendente, depende da fotógrafa) |
+| Conteúdo real no Sobre | 1 ✅ (texto e retrato atualizados) |
 | Depoimentos | Futuro (depende de conteúdo) |
-| Medição (analytics) | 6 |
+| Medição (GA4 e consentimento) | 6 ✅ (código em `main`; IDs e validação real pendentes) |
 
 ---
 

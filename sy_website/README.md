@@ -1,73 +1,50 @@
-# React + TypeScript + Vite
+# Syella Pinheiro — Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React, TypeScript, and Vite application for the photographer's portfolio. The home loads public albums from the .NET API; the Instagram gallery component remains in source but is not rendered.
 
-Currently, two official plugins are available:
+For repository-wide setup, Telegram credentials, SQLite storage, Docker Compose, and the end-to-end test script, see the [root README](../README.md) and [project documentation](../PROJECT_DOCUMENTATION.md).
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Requirements
 
-## React Compiler
+- Node.js 24 (the frontend Docker build uses `node:24-alpine`).
+- The API running locally or through Docker Compose to load album data.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Local development
 
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```powershell
+npm ci
+$env:VITE_API_URL = "http://localhost:5033"
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Vite normally serves the app at `http://localhost:5173`. `VITE_API_URL` is optional when the web server proxies API requests; when running the API directly at its HTTP launch-profile address, set it to `http://localhost:5033`.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Available commands
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```powershell
+npm test
+npm run lint
+npx tsc --noEmit -p tsconfig.app.json
+npm run build
+npm run preview
 ```
+
+## Routes and data
+
+- `/` — Hero, recent albums, About.
+- `/albums` — all public albums.
+- `/albums/:id` — album photos and WhatsApp contact CTA.
+- `/privacy` — draft privacy and cookies policy.
+
+The frontend uses `VITE_API_URL` as the API base URL. Without it, API paths are relative and can be handled by the Nginx proxy used by Docker Compose.
+
+## Analytics
+
+GA4 is consent-based. `VITE_GA_MEASUREMENT_ID` and `VITE_GA_DEBUG` are build-time variables; the tag and consent banner are not enabled when the Measurement ID is empty. Do not put secrets in `VITE_*` variables. See the [WhatsApp conversion and GA4 rollout plan](../markdowns/photographer-whatsapp-conversion-plan.md) for setup and validation requirements.
+
+## Related source
+
+- `src/pages/HomePage.tsx` — home content and album loading.
+- `src/services/AlbumService.ts` — public album API calls.
+- `src/analytics/` — consent storage and GA4 tracking.
+- `src/pages/PrivacyPolicy.tsx` — draft policy copy.

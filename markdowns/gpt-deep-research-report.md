@@ -1,5 +1,7 @@
 # SY Photography Site – Developer Handbook
 
+> **Document status (2026-12-29):** This is an architectural research proposal, not a description of the deployed implementation. The current site uses Telegram uploads, SQLite-backed public albums, and processed image variants; current routes and setup are documented in [PROJECT_DOCUMENTATION.md](../PROJECT_DOCUMENTATION.md). Instagram API routes remain in the backend, but Instagram is not the visible portfolio gallery.
+
 ## Executive Summary  
 This document provides a **comprehensive developer guide** for implementing a Telegram-based CMS and ASP.NET Core backend for the SY Photography site. It covers system architecture, Telegram Bot API webhooks, ASP.NET Core controller code, ngrok tunneling, storage options, database schema, CI/CD and deployment notes, security, and troubleshooting. The goal is to enable the development of a robust photo-upload and gallery system where the photographer (or wife) can send photos via Telegram to update the website gallery, with minimal manual intervention.
 

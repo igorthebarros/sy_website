@@ -1,6 +1,6 @@
 # Testing Checklist
 
-> Last updated: 2026-12-21 (Wave 4 complete; Wave 6 in progress)
+> Last updated: 2026-12-29
 > Scope: Current project testability baseline and repeatable PR validation checklist.
 
 ## Purpose
@@ -8,7 +8,14 @@
 This file is the single source of truth for testing status and routines.
 Update it every time a PR is merged so the team always knows what is tested, what is partially testable, and what is still blocked.
 
-## Current Baseline (2026-12-21)
+### Current implementation status
+
+- Waves 0–4 are implemented: Telegram uploads persist to SQLite, processed photos are served through the public album API, and the React site displays albums.
+- The Instagram gallery is not rendered on the site. Instagram endpoints remain in the backend and can be tested separately when credentials are available.
+- Consent-based GA4 tracking, versioned consent storage, the privacy page, and automated consent/event tests are present on `main`. Real GA4 collection still needs distinct property IDs and pre-production validation.
+- The previous execution counts below are a dated baseline, not a report of tests run on 2026-12-29. Use the commands in the standard checklist to validate the current checkout.
+
+## Historical execution baseline (2026-12-21)
 
 ### Verified by execution
 
@@ -30,7 +37,7 @@ Update it every time a PR is merged so the team always knows what is tested, wha
   - `/` shows the Hero with its scroll cue; the Albums section is hidden with an empty DB.
   - `/albums` shows "Novos álbuns em breve."; `/albums/abc` shows "Álbum não encontrado".
   - With a temporary seeded album, the home section, card (date in pt-BR, "3 fotos"), album page grid, zoom (loads `/content`) and WhatsApp call to action all worked on desktop and mobile. The seed was removed afterwards.
-  - Console errors seen only from the Instagram gallery: the local API returns 500 for `/instagram/posts` (Instagram token/config), not Wave 4.
+  - Historical observation from that smoke only: the local API returned 500 for `/instagram/posts` without Instagram configuration. The `Gallery` component is not rendered by the current home page; this is not a current site-console finding.
   - Note: the local `sy_website/.env` points `VITE_API_URL` to `https://localhost:32769` (Docker). Run the dev server with `VITE_API_URL=http://localhost:5033` when the API runs with `dotnet run`.
 
 > **Restore note:** if `dotnet build` fails with `NU1301` against a private feed configured globally on the machine, restore from nuget.org only: `dotnet restore sy_api/sy_api.slnx --source https://api.nuget.org/v3/index.json`, then build with `--no-restore`.
@@ -79,18 +86,18 @@ Unit and controller tests on in-memory SQLite (the real migrations are applied) 
 ### Testable now
 
 - Backend unit tests in `sy_api/Tests`.
-- API startup and route smoke tests, including `/api/albums`, `/api/albums/{id}/photos`, `/api/photos/{id}/content`.
+- API startup and route smoke tests, including `/api/albums`, `/api/albums/{id}/photos`, `/api/photos/{id}/content` and `/api/photos/{id}/thumbnail`.
 - Frontend build validation.
-- Frontend-to-backend contract smoke for `GET /instagram/posts`.
+- Automated frontend checks for album pages, WhatsApp CTAs, consent storage, consent UI and GA4 event handling.
 
 ### Partially testable (depends on external setup)
 
-- Instagram live integration (valid account/token required).
+- Retained Instagram backend routes (valid account/token required); these do not supply the website's visible portfolio gallery.
 - Telegram webhook integration (ngrok + real Telegram updates required). Wave 3 manual check: `/shoot portfolio-teste`, one photo and one PNG sent as a file → `GET /api/albums` lists one album without its name, and both photo URLs open in the browser.
 
-### Not testable yet (missing implementation)
+### Manual verification still pending (implementation exists)
 
-- Real Telegram end-to-end for Wave 4: large original sent as a file (≤ 20 MB) and a phone portrait. Check that the stored files are ≤ 2048 px and `_thumb` ≤ 600 px, with no GPS, and that the album appears on the home and zoom works on a phone.
+- Real Telegram end-to-end for Wave 4: send a large image as a file (≤ 20 MB) and a phone portrait; verify the stored variants are ≤ 2048 px and `_thumb` ≤ 600 px, contain no GPS metadata, appear in the portfolio, and zoom works on a phone.
 - Full CI/CD test gates.
 
 ## Manual Local Integration Validation — 2026-10-08
@@ -111,7 +118,7 @@ These results were reported and verified by the developer on their Windows machi
 
 Repeat the folder setup, restart, and file-presence check using the [README instructions](../README.md#local-telegram-photo-folder-windows). The album selection resets on restart; changing the base folder does not migrate earlier uploads.
 
-Still unverified in this manual session: unauthorized-user rejection, invalid webhook-secret behavior, document uploads, multiple albums, and frontend display of Instagram data. Album database persistence and displaying Telegram uploads on the site remain unimplemented. These results do not mark the entire Telegram wave complete.
+This paragraph records what was unverified in the 2026-10-08 session; it is not current implementation status. Album persistence and Telegram album display were implemented later in Waves 3 and 4. Instagram gallery display is not part of the current website.
 
 Update 2026-12-21: unauthorized-user rejection, invalid webhook-secret behavior, document uploads and multiple albums are now covered by automated tests (see table above), and invalid-secret rejection (401) was confirmed against the running API. Optional manual confirmation with real Telegram: send a photo from a second Telegram account (expect no reply, no file) and send a photo as a file/document (expect `Photo uploaded successfully.`).
 
@@ -134,13 +141,15 @@ Run this checklist before and after merging PRs.
 ### Contract / Integration
 
 - [ ] Verify frontend API base URL points to the intended backend
-- [ ] Verify `GET /instagram/posts` works end-to-end
+- [ ] Verify album list, album photos, image content/thumbnail, and SPA deep-link fallback
 - [ ] Verify Telegram webhook returns 401 without the secret header and 200 with the correct one (never 500)
+- [ ] Verify GA4 consent states and event delivery on a test property before production
 
 ### External Integrations (when relevant)
 
-- [ ] Instagram token/account live read test
+- [ ] Optional: Instagram backend read routes with a valid account/token; not a frontend gallery test
 - [ ] Telegram webhook end-to-end via ngrok
+- [ ] GA4 DebugView and Tag Assistant on pre-production; do not use the production property for local testing
 
 ## Merge Update Log
 

@@ -2,6 +2,8 @@
 
 > Date: 2026-12-21 · Branch: `wave-4-albums` (from `main` after PR #11)
 > Research behind the decisions: `markdowns/photographer-website-conversion-research.md`
+>
+> **Status note (2026-12-29):** This records design intent, not every current implementation detail. The design selected About before Albums, but the current `HomePage` renders Hero → Albums → About. The current album API includes `name`, and `coverPhotoUrl` serves the display image rather than the proposed thumbnail. The Instagram gallery is not rendered; the backend retains separate Instagram routes. The implementation uses SkiaSharp, not the initial ImageSharp proposal.
 
 ## Intent and why
 
@@ -17,21 +19,21 @@ The user decided that the site **must not serve original photos**: originals are
 
    Both are auto-oriented (EXIF orientation applied), have **personal metadata stripped** (EXIF, including GPS, plus IPTC and XMP), **keep the ICC colour profile** (it holds no personal data, and dropping it would shift Adobe RGB/P3 colours), and are never upscaled.
 2. **Backend, API.** Expose thumbnail and display URLs plus display dimensions so the site can lay out grids without layout shift.
-3. **Frontend home.** The section order was updated per user decision (2026-12-27): Hero, About, then an **Albums section** showing the **6 most recent albums**, with a "Ver todos os álbuns" link. The Hero gets a scroll cue.
+3. **Frontend home.** The design decision dated 2026-12-27 was Hero, About, then an **Albums section** showing the **6 most recent albums**. The current implementation differs: Hero, Albums, About. The Hero gets a scroll cue.
 4. **Frontend pages.** `/albums` lists all albums. `/albums/:id` shows the photo grid with zoom (`react-photo-view`) and ends with a **WhatsApp call to action**.
 5. **Conversion basics.**
    - "Contato" is reachable from the navbar.
-   - Mobile responsiveness (the CSS TODOs in Hero and Gallery).
+   - Mobile responsiveness for the Hero and album grid; the legacy Instagram Gallery is not rendered.
    - Basic SEO: `lang="pt-BR"`, title, meta description, `og:image`, and a per-page title on album pages.
 
 ## Non-goals
 
-- Testimonials section, analytics, real About content (needs content from the photographer).
+- Testimonials section. The About content and consent-based GA4 tracking were implemented after this design.
 - Separate album titles or captions. The `/shoot` name is used as the public title (decision updated 2026-12-27).
 - Paging, filtering, search.
-- Production hosting and SPA deep-link fallback on the server (Wave 6). Vite dev already handles deep links.
+- Production hosting was outside the original Wave 4 scope; Docker/Nginx hosting and SPA deep-link fallback were added later.
 - Re-processing the photos stored during Wave 3 manual tests (see "Existing data").
-- Changing the Instagram gallery's behaviour (it only moves down and gets Portuguese headings).
+- Integrating the legacy Instagram gallery into the album experience; its component remains unused.
 
 ## Anti-goals
 
@@ -54,7 +56,7 @@ The user decided that the site **must not serve original photos**: originals are
   - the `default` and empty albums stay hidden;
   - duplicates are detected per album;
   - failures reply to Telegram instead of returning 500.
-- Frontend: React 19 + Vite 7 + TypeScript strict, existing dark/gold style, Portuguese UI text. The API base comes from `VITE_API_URL`, and API URLs are relative, so the site prefixes them.
+- Frontend: React 19 + Vite 7 + TypeScript strict, ivory/rose-sand/berry/dark-coffee/clay palette, Portuguese UI text. The API base comes from `VITE_API_URL`, and API URLs are relative, so the site prefixes them.
 - Restore and build on this machine need `--source https://api.nuget.org/v3/index.json` and `--no-restore` (broken private NuGet feed).
 
 ## Approaches considered (reducing photo size)
@@ -121,15 +123,16 @@ They are nullable so rows from Wave 3 manual tests stay valid.
 **Routing.**
 - `react-router-dom` (already installed) with `BrowserRouter`.
 - Routes:
-  - `/` (Home: Hero, Albums section, About, Instagram, Footer);
+  - `/` (Home: Hero, Albums section, About; Footer is outside the route content);
   - `/albums` (all albums);
   - `/albums/:id` (album page);
+  - `/privacy` (privacy-policy draft, added after this design);
   - a catch-all that redirects to `/`.
 - Navbar links must work from any page (my call):
   - "Álbuns" → `/albums`. This page always exists, even when the home section is hidden.
   - "Sobre" → `/#about`.
   - "Contato" → `/#contact`.
-  - The old "Projetos" link (to the Instagram section) is **removed**. The Instagram gallery is no longer rendered on the home (decision 2026-12-27); Instagram remains available through the footer icon.
+  - The old "Projetos" link (to the Instagram section) is **removed**. The Instagram gallery is not rendered; Instagram remains available through the footer icon and separate backend routes.
   - The home scrolls to the hash on load.
 - The footer gets `id="contact"`, because today no element has it and the "Contato" link is dead.
 
@@ -170,17 +173,17 @@ They are nullable so rows from Wave 3 manual tests stay valid.
 - Empty state: "Novos álbuns em breve."
 
 **Hero.**
-- A scroll cue (down arrow) linking to `#albums`.
-- Resolve the responsive TODO.
+
+- A scroll cue (down arrow) linking to `#albums`, with a fallback to About when there are no albums.
+- Mobile responsiveness was completed as part of the implementation.
 
 **Instagram gallery component.** It remains in source but is not rendered on the homepage, avoiding duplication with Telegram albums.
 
-**SEO (`index.html`).**
+**Historical SEO proposal (`index.html`; updated after this design).**
 - `lang="pt-BR"`.
-- `<title>` "Syella Pinheiro — Fotografia de Casamentos, Aniversários e Infantil".
-- `meta description`. The city or region is pending, so leave a clearly marked placeholder.
+- The current title and description describe photography for women and families in Curitiba.
 - `og:title` and `og:description`.
-- `og:image`: `public/sponge.png` (also the hero background) is a **placeholder meme, not a photo**, and must not become the image prospects see in WhatsApp previews. Until the photographer provides a real hero/share photo, omit `og:image` and keep the current hero background with a `TODO(content)` comment. The production domain for the absolute `og:image` URL comes in Wave 6.
+- The original `public/sponge.png` proposal was a placeholder meme. The Hero now uses `syella-landing.jpeg`; `og:image` remains omitted pending confirmation of the share image and production domain.
 - `alt` texts identify the photo using its public `/shoot` album title.
 
 ### Tests

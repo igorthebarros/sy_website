@@ -1,9 +1,11 @@
 # SY Photography — Project Review & Action Plan
 
 > **Date:** 2026-08-03
-> **Last status update:** 2026-12-21
+> **Last status update:** 2026-12-29
 > **Scope reviewed:** `markdowns/gpt-deep-research-report.md` (Developer Handbook), `sy_api/` (.NET backend: API, Infrastructure, Service), `sy_website/` (React frontend), `.github/`
 > **Review method:** Dual-perspective review — Software Architect (alignment & design) and Senior Software Engineer (implementation status & gaps) — followed by a wave-based action plan.
+>
+> **Current-state note:** The analysis, issue tables, and conclusions below are historical snapshots from 2026-08 and 2026-12-21; do not use them as the live status. On `main` (2026-12-29), Waves 0–4 are implemented, the portfolio uses Telegram albums, the Instagram gallery is not rendered (backend routes remain), About content has been updated, and consent-based GA4 code is present. GA4 property IDs and live validation remain pending. See [current project documentation](../PROJECT_DOCUMENTATION.md), [testing checklist](./testing-checklist.md), and [GA4 rollout plan](./photographer-whatsapp-conversion-plan.md).
 
 ---
 
@@ -84,7 +86,7 @@ The **vision is well-written and coherent**; the codebase is an early proof-of-c
 
 # Part 2 — Senior Software Engineer Review
 
-## 2.1 What has been built (inventory)
+## 2.1 What had been built at the time of the original review
 
 ### Backend — `sy_api/` (3 projects, .NET 10)
 
@@ -116,7 +118,7 @@ The **vision is well-written and coherent**; the codebase is an early proof-of-c
 | Production build/deploy | 🔴 | Dockerfile is dev-only (`npm run dev`); no prod stage, no nginx |
 | CI/CD | 🔴 0% | `.github/workflows` empty |
 
-## 2.2 Confirmed bugs (blocking)
+## 2.2 Bugs confirmed at the time of the original review
 
 | # | Bug | Location | Impact |
 |---|---|---|---|
@@ -129,7 +131,7 @@ The **vision is well-written and coherent**; the codebase is an early proof-of-c
 | B7 | `AllowedUserId` never validated | TelegramService.cs | Anyone who finds the bot can write to disk on the server |
 | B8 | Static mutable `CurrentAlbum.Name` shared across all requests | TelegramRequest.cs | Race conditions; photos land in wrong albums |
 
-## 2.3 Security findings (must fix before any deployment)
+## 2.3 Security findings recorded by the original review
 
 1. 🔴 **Live secrets committed to git** — `Instagram:Token`, `Telegram:BotToken` in `appsettings.json`. Both must be **revoked/rotated immediately** (git history retains them even after removal).
 2. 🔴 **No webhook authentication** — no `secret_token` header check.
@@ -137,7 +139,7 @@ The **vision is well-written and coherent**; the codebase is an early proof-of-c
 4. 🟠 Exceptions returned to clients via `BadRequest(e.Message)` — internal detail leakage; no logging.
 5. 🟠 No input validation on DTOs; file names from Telegram used without sanitization (path-traversal risk once webhook is live).
 
-## 2.4 Effort assessment
+## 2.4 Historical effort assessment
 
 | Layer | Complete | Remaining work |
 |---|---|---|
@@ -414,7 +416,7 @@ Validation: `dotnet build sy_api/sy_api.slnx` clean; `dotnet test sy_api/Tests/T
 
 ---
 
-# Appendix — Issue Register
+# Appendix — Historical Issue Register (2026-12-21)
 
 Consolidated, prioritized list of every issue found. IDs referenced throughout this document.
 
@@ -446,4 +448,4 @@ Consolidated, prioritized list of every issue found. IDs referenced throughout t
 
 ---
 
-**Bottom line:** Waves 0–4 are complete and Wave 6 has started. The architecture is sound; remaining work is deployment/hardening, optional Instagram publishing, external domain/TLS and managed production secrets.
+**Historical bottom line (2026-12-21):** Waves 0–4 were complete and Wave 6 had started. The architecture was sound; remaining work included deployment/hardening, optional Instagram publishing, external domain/TLS and managed production secrets.

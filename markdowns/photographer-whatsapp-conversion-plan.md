@@ -1,7 +1,7 @@
 # Plano de mensuração e conversão para WhatsApp
 
 > **Data:** 2026-12-29
-> **Status:** Integração frontend implementada na branch `feature/ga4-whatsapp-lead-tracking`; a validação real depende dos IDs GA4, das propriedades e dos ambientes.
+> **Status:** Integração frontend incorporada à `main`; a validação real depende dos IDs GA4, das propriedades e dos ambientes.
 > **Escopo:** Medir como visitantes chegam ao site, clicam para abrir o WhatsApp e se tornam leads e clientes. Este documento não configura as propriedades GA4.
 
 ## Andamento da implementação
@@ -58,15 +58,18 @@ O navegador não consegue confirmar se uma visitante enviou a mensagem depois de
 
 Usar **Google Analytics 4 (GA4)** para sessões, origem do tráfego, visualizações de página e cliques nos CTAs. Para esta primeira etapa, preferir a tag do Google diretamente no site; introduzir Google Tag Manager apenas se houver necessidade real de gerir outras tags de marketing. Evitar instalar a mesma configuração pelos dois caminhos, o que pode duplicar eventos.
 
-Eventos planejados:
+Eventos já implementados:
 
 - `page_view`: uma visualização por entrada e por mudança de rota da aplicação.
 - `whatsapp_click`: clique num CTA do WhatsApp, com parâmetros controlados:
   - `cta_location`: `hero`, `album`, `footer` ou outro ponto nomeado;
-  - `service_type`: categoria estruturada e conhecida pelo contexto; atualmente o Hero envia `women_family`;
+  - `service_type`: categoria estruturada conhecida pelo contexto; atualmente o Hero envia `women_family`.
   - `page_path`: caminho da página, sem dados pessoais.
+
+Eventos futuros, ainda não enviados pelo site:
+
 - `generate_lead`: somente quando houver uma conversa recebida e confirmada como lead. Não disparar no clique.
-- `booking_confirmed`: opcional numa etapa posterior, se houver uma forma consistente de confirmar agendamentos.
+- `booking_confirmed`: opcional, se houver uma forma consistente de confirmar agendamentos.
 
 O GA4 pode coletar cliques de saída pela medição otimizada. Se isso estiver ativado junto com `whatsapp_click`, tratar o evento automático `click` apenas como diagnóstico e usar uma única fonte para o KPI, evitando somar duas vezes o mesmo clique. Na configuração inicial, preferir o evento manual identificado por CTA como fonte oficial.
 
@@ -98,14 +101,16 @@ Manter os mesmos nomes de origem, mídia e campanha em todos os links para que o
 
 O frontend usa Vite e é compilado para arquivos estáticos servidos pelo Nginx. O Dockerfile atual executa `npm run build` durante a construção da imagem. No Vite, variáveis `VITE_*` são incorporadas ao bundle durante o build; configurar uma variável apenas no ambiente de execução do container não altera os arquivos já compilados.
 
-Na implementação:
+Implementado no código:
 
-1. Configurar `VITE_GA_MEASUREMENT_ID` no ambiente de build do frontend.
-2. Adicionar um `ARG`/`ENV` apropriado ao estágio de build do Dockerfile antes de `npm run build`.
-3. Passar o argumento de build no serviço `web` do Docker Compose.
-4. Passar o mesmo argumento em qualquer pipeline de CI/CD que construa a imagem sem usar o Compose.
-5. Fazer builds separados com IDs diferentes para teste e produção. Se o ID estiver ausente, o site deve continuar funcionando sem enviar eventos.
-6. Usar `VITE_GA_DEBUG` somente em builds de teste, nunca como configuração permanente para visitantes de produção.
+1. O Dockerfile aceita `VITE_GA_MEASUREMENT_ID` e `VITE_GA_DEBUG` como argumentos de build antes de executar `npm run build`.
+2. O serviço `web` do Docker Compose encaminha essas variáveis ao build. Sem Measurement ID válido, o site não carrega a tag nem mostra o banner de consentimento.
+
+Ainda necessário para ativar a coleta:
+
+1. Fornecer IDs de medição distintos para teste/pré-produção e produção.
+2. Passar os valores aos pipelines que constroem a imagem sem usar Docker Compose.
+3. Usar `VITE_GA_DEBUG=true` somente em builds de teste; manter false em produção.
 
 O ID de medição é público e pode estar no bundle; não é uma credencial secreta. Não colocar tokens, senhas ou chaves privadas em variáveis `VITE_*`.
 
@@ -137,7 +142,7 @@ O consentimento em `localStorage` é uma preferência armazenada somente neste n
 
 ### 6.1 Testes automatizados locais
 
-Adicionar testes focados junto aos testes existentes do frontend:
+Os testes automatizados atuais cobrem:
 
 - ausência de `VITE_GA_MEASUREMENT_ID` não quebra a aplicação nem envia eventos;
 - nenhum evento é enfileirado antes do aceite; a configuração do GA4 é inicializada uma vez;
@@ -184,7 +189,7 @@ Antes do lançamento público:
 2. Validar eventos e parâmetros em GA4 DebugView e Google Tag Assistant.
 3. Testar em desktop e em celular, incluindo Safari/iOS, Chrome/Android e WhatsApp Web quando disponíveis.
 4. Confirmar que a pessoa precisa enviar a mensagem e que o teste não é contado como lead real.
-5. Testar consentimento aceito/recusado, se houver banner ou mecanismo de consentimento.
+5. Testar os estados sem decisão, aceite, recusa e revogação/reaceite do consentimento.
 6. Verificar que o domínio de teste e o ID de teste não aparecem na imagem/configuração de produção.
 7. Confirmar no navegador que não há requisições para `googletagmanager.com` nem cookies `_ga*` antes do aceite ou após a recusa/revogação.
 

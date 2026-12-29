@@ -1,7 +1,16 @@
 # sy_website
 
-Professional photographer website integrated with Meta's Instagram Graph API
-and a Telegram bot for photoshoot uploads.
+Portfolio website for women and family photography. The active portfolio is
+managed through Telegram photo uploads and public album APIs. Instagram Graph
+API endpoints remain in the backend, but the Instagram gallery is not rendered
+on the website and does not supply its portfolio albums.
+
+See [Project Documentation](PROJECT_DOCUMENTATION.md) for the current
+architecture, routes, analytics, and styling, or the
+[frontend README](sy_website/README.md) for Vite development commands.
+Consent-based GA4 tracking is implemented, but measurement IDs and live
+pre-production/production validation remain pending; see the
+[WhatsApp conversion plan](markdowns/photographer-whatsapp-conversion-plan.md).
 
 ## Wave 0 Security Baseline
 
@@ -16,9 +25,15 @@ Before running the API, rotate previously exposed tokens and configure secrets l
 
 Run these commands from `sy_api/API`:
 
+Telegram settings are required for the upload workflow. The Instagram settings
+are optional and are only used by the retained backend Instagram endpoints;
+they are not needed to display portfolio albums.
+
 ```powershell
+# Optional: only for the retained Instagram backend endpoints.
 dotnet user-secrets set "Instagram:AccountId" "<your-instagram-account-id>"
 dotnet user-secrets set "Instagram:Token" "<your-instagram-access-token>"
+
 dotnet user-secrets set "Telegram:BotToken" "<your-telegram-bot-token>"
 dotnet user-secrets set "Telegram:AllowedUserId" "<your-telegram-user-id>"
 ```
