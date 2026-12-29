@@ -18,6 +18,7 @@ vi.mock("./services/InstagramService", () => ({
 
 vi.mock("./analytics/ga4", () => ({
   isGa4Configured: false,
+  retryAnalyticsTag: vi.fn(),
   setAnalyticsConsent: vi.fn(),
   trackPageView: vi.fn(),
   trackWhatsAppClick: vi.fn(),
@@ -105,6 +106,17 @@ describe("App", () => {
 
     await screen.findByRole("heading", { name: "O agora, para sempre." });
     expect(container.querySelector("footer#contact")).not.toBeNull();
+  });
+
+  it("serves the privacy policy when analytics is not configured", async () => {
+    renderAt("/privacy");
+
+    expect(await screen.findByRole("heading", { name: "Política de privacidade e cookies" })).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Rascunho em revisão");
+    expect(screen.getByRole("link", { name: "Política de privacidade e cookies" })).toHaveAttribute(
+      "href",
+      "/privacy",
+    );
   });
 
   it("shows the landing page photo when there are no public albums", async () => {
@@ -210,7 +222,7 @@ describe("App", () => {
 
     await screen.findByRole("heading", { name: "O agora, para sempre." });
     const footer = document.querySelector("footer#contact") as HTMLElement;
-    const names = [...footer.querySelectorAll("a")].map((a) => a.getAttribute("aria-label"));
+    const names = [...footer.querySelectorAll(".footer-icons a")].map((a) => a.getAttribute("aria-label"));
     expect(names).toEqual(["Instagram", "WhatsApp", "E-mail"]);
   });
 

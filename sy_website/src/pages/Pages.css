@@ -36,6 +36,39 @@
   color: var(--accent);
 }
 
+.privacy-policy {
+  max-width: 960px;
+  text-align: left;
+}
+
+.privacy-policy .page-title {
+  margin-bottom: 28px;
+  font-size: clamp(2.2rem, 5vw, 4rem);
+}
+
+.privacy-policy section {
+  margin-top: 28px;
+}
+
+.privacy-policy h2 {
+  margin: 0 0 10px;
+  font-size: 1.5rem;
+}
+
+.privacy-policy p {
+  line-height: 1.7;
+}
+
+.privacy-policy a {
+  color: var(--accent);
+}
+
+.privacy-policy-review {
+  padding: 14px 18px;
+  border-left: 3px solid var(--clay);
+  background: var(--secondary);
+}
+
 /* Masonry columns: each photo keeps its own proportions (portraits stay whole);
    the width/height attributes reserve the space before the image loads. */
 .photo-grid {

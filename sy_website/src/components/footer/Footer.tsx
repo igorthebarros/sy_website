@@ -1,4 +1,5 @@
 import { FaEnvelope, FaInstagram, FaWhatsapp } from "react-icons/fa6";
+import { Link } from "react-router-dom";
 import { useAnalyticsConsent } from "../../analytics/AnalyticsConsentContext";
 import { isGa4Configured, trackWhatsAppClick } from "../../analytics/ga4";
 import { CONTACT_EMAIL, INSTAGRAM_URL, WHATSAPP_URL } from "../../config";
@@ -33,6 +34,9 @@ export default function Footer() {
           <FaEnvelope />
         </a>
       </div>
+      <Link className="footer-privacy" to="/privacy">
+        Política de privacidade e cookies
+      </Link>
       {isGa4Configured && (
         <button className="footer-preferences" type="button" onClick={openPreferences}>
           Preferências de privacidade

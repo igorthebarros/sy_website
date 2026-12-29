@@ -7,6 +7,7 @@ import ScrollToTop from "./components/ScrollToTop";
 import HomePage from "./pages/HomePage";
 import AlbumsPage from "./pages/AlbumsPage";
 import AlbumPage from "./pages/AlbumPage";
+import PrivacyPolicy from "./pages/PrivacyPolicy";
 
 export default function App() {
   const { key } = useLocation();
@@ -23,6 +24,7 @@ export default function App() {
         <Route path="/" element={<HomePage canScrollToSection={canScrollToSection} />} />
         <Route path="/albums" element={<AlbumsPage />} />
         <Route path="/albums/:id" element={<AlbumPage />} />
+        <Route path="/privacy" element={<PrivacyPolicy />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <Footer />

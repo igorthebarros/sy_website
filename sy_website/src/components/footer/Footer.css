@@ -51,6 +51,16 @@
   cursor: pointer;
 }
 
+.footer-privacy {
+  color: var(--bg);
+  font-size: 12px;
+  text-underline-offset: 3px;
+}
+
 .footer-preferences:hover {
+  color: var(--secondary);
+}
+
+.footer-privacy:hover {
   color: var(--secondary);
 }
