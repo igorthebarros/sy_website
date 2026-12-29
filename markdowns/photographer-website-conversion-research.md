@@ -159,14 +159,9 @@ Cada passo perde gente. O site precisa encurtar o caminho entre **ver o trabalho
 
 ## 6. Como medir se funcionou
 
-Depois de publicar (Onda 6), adicionar uma ferramenta de analytics simples e que respeite a privacidade, como Plausible, Umami ou o GA4, e acompanhar:
+A instrumentação, os critérios para distinguir clique de lead, a configuração para Vite/Docker e o acompanhamento após o deploy estão detalhados no [Plano de mensuração e conversão para WhatsApp](./photographer-whatsapp-conversion-plan.md).
 
-- **Taxa de saída imediata da home:** quantos saem sem rolar a página nem clicar.
-- **Cliques nos cards de álbum:** quantos visitantes abrem pelo menos um álbum.
-- **Cliques no WhatsApp:** contar quantas vezes o link `wa.me` é clicado e de onde (rodapé, menu ou fim do álbum).
-- **Origem do tráfego:** Instagram, Google ou link direto.
-
-Com esses números dá para testar variações, como a ordem das seções ou 6 contra 9 álbuns na home, em vez de depender só de opinião.
+A métrica de negócio principal é a taxa de leads qualificados atribuídos ao site. Cliques no WhatsApp e nos álbuns são métricas de diagnóstico, não devem ser tratados como conversas ou clientes confirmados.
 
 ---
 
