@@ -1,8 +1,24 @@
 # Plano de mensuração e conversão para WhatsApp
 
-> **Data:** 2026-12-28  
-> **Status:** Proposto; depende da criação das propriedades GA4 e da definição do ambiente público de pré-produção.  
-> **Escopo:** Medir como visitantes chegam ao site, clicam para abrir o WhatsApp e se tornam leads e clientes. Este documento não implementa as tags.
+> **Data:** 2026-12-29
+> **Status:** Integração frontend implementada na branch `feature/ga4-whatsapp-lead-tracking`; a validação real depende dos IDs GA4, das propriedades e dos ambientes.
+> **Escopo:** Medir como visitantes chegam ao site, clicam para abrir o WhatsApp e se tornam leads e clientes. Este documento não configura as propriedades GA4.
+
+## Andamento da implementação
+
+- A aplicação usa Basic Consent Mode v2: não carrega `gtag.js` antes da autorização; recusa e estado sem decisão mantêm a coleta bloqueada.
+- A preferência é versionada em `localStorage`; decisões legadas, inválidas ou de outra versão falham fechadas, e atualizações entre abas são sincronizadas.
+- A revogação bloqueia o envio pelo mecanismo `ga-disable`, atualiza os quatro estados de consentimento, remove eventos ainda enfileirados e tenta expirar cookies `_ga*` acessíveis.
+- A falha de carregamento do script não marca a tag como operacional nem envia eventos; uma tentativa posterior depende de nova ação explícita de aceite.
+- `page_view` manual acompanha rotas válidas da SPA e deduplica efeitos repetidos; o evento inicial após aceite também é registrado.
+- `whatsapp_click` identifica o CTA do Hero, de álbum ou do rodapé. Clique não é considerado mensagem recebida ou lead.
+- Contexto enviado ao GA4 usa rotas permitidas, títulos fixos e referrer sem query/fragmento; nomes dinâmicos de álbuns não são usados.
+- URLs de evento removem parâmetros livres e preservam somente UTMs iniciais com formato validado; campanhas não devem conter identificadores pessoais.
+- Vite recebe `VITE_GA_MEASUREMENT_ID` e `VITE_GA_DEBUG` no build Docker. Com o ID vazio, não há tag nem banner.
+- Sinais e personalização de publicidade permanecem desativados no código. A medição automática de histórico e cliques externos ainda precisa ser revisada nas propriedades GA4.
+- A rota `/privacy` está disponível como rascunho; identificação completa do responsável, retenção, transferência internacional e análise da conexão ao Google Fonts precisam de confirmação.
+- **Ainda pendente:** IDs distintos de teste e produção, ajustes de medição otimizada, domínio de pré-produção, validação em DebugView/Tag Assistant e aprovação da política antes de ativar coleta pública.
+- `generate_lead` ainda não é enviado automaticamente: uma abertura de WhatsApp não confirma que a pessoa enviou mensagem. Até existir integração aprovada, a confirmação fica no WhatsApp Business/planilha/CRM.
 
 ## 1. Objetivo
 
@@ -47,12 +63,12 @@ Eventos planejados:
 - `page_view`: uma visualização por entrada e por mudança de rota da aplicação.
 - `whatsapp_click`: clique num CTA do WhatsApp, com parâmetros controlados:
   - `cta_location`: `hero`, `album`, `footer` ou outro ponto nomeado;
-  - `service_type`: categoria selecionada ou conhecida pelo contexto, como `mulheres` ou `familia`;
+  - `service_type`: categoria estruturada e conhecida pelo contexto; atualmente o Hero envia `women_family`;
   - `page_path`: caminho da página, sem dados pessoais.
 - `generate_lead`: somente quando houver uma conversa recebida e confirmada como lead. Não disparar no clique.
 - `booking_confirmed`: opcional numa etapa posterior, se houver uma forma consistente de confirmar agendamentos.
 
-O GA4 pode coletar cliques de saída pela medição otimizada. Se isso estiver ativado junto com `whatsapp_click`, tratar o evento automático `click` apenas como diagnóstico e usar uma única fonte para o KPI, evitando somar duas vezes o mesmo clique.
+O GA4 pode coletar cliques de saída pela medição otimizada. Se isso estiver ativado junto com `whatsapp_click`, tratar o evento automático `click` apenas como diagnóstico e usar uma única fonte para o KPI, evitando somar duas vezes o mesmo clique. Na configuração inicial, preferir o evento manual identificado por CTA como fonte oficial.
 
 ### WhatsApp Business e registro de leads
 
@@ -107,6 +123,16 @@ Dependências para avançar:
 
 Revisar aviso de privacidade e requisitos aplicáveis à LGPD. O modo de consentimento do Google é um recurso técnico; não substitui a decisão de privacidade nem a avaliação jurídica.
 
+### Ajustes manuais necessários nas propriedades GA4
+
+Como os page views são controlados pelo React Router, desative na medição otimizada do fluxo Web a opção **Alterações na página de acordo com os eventos do histórico de navegação**. Desative também cliques de saída automáticos e outras medições automáticas que possam duplicar `whatsapp_click` ou coletar URLs de WhatsApp. Mantenha Google Signals, personalização de anúncios e coleta de dados fornecidos por usuários desabilitados.
+
+Ative ocultação de e-mails e redaction de parâmetros sensíveis como defesa adicional. Esses controles não substituem a sanitização implementada no frontend. Revise os eventos de rede automáticos na pré-produção, porque nem todo evento automático é controlado pelo mesmo toggle da interface GA4.
+
+O `page_referrer` é reduzido ao domínio externo ou a uma rota interna permitida, sem query string ou fragmento. Os UTMs são capturados da URL inicial, validados e descartados quando repetidos, malformados ou suspeitos de conter telefone/e-mail. Ainda assim, padronize campanhas com valores curtos e não pessoais.
+
+O consentimento em `localStorage` é uma preferência armazenada somente neste navegador; não é um registro centralizado nem prova de consentimento. A revogação interrompe futuras medições e tenta limpar cookies `_ga*` acessíveis, mas não apaga eventos já recebidos pelo Google.
+
 ## 6. Plano de testes
 
 ### 6.1 Testes automatizados locais
@@ -114,13 +140,28 @@ Revisar aviso de privacidade e requisitos aplicáveis à LGPD. O modo de consent
 Adicionar testes focados junto aos testes existentes do frontend:
 
 - ausência de `VITE_GA_MEASUREMENT_ID` não quebra a aplicação nem envia eventos;
-- a configuração do GA4 é inicializada uma vez e não duplica `page_view` em mudanças de rota;
+- nenhum evento é enfileirado antes do aceite; a configuração do GA4 é inicializada uma vez;
+- revogação define `ga-disable`, nega os quatro estados, remove eventos pendentes e limpa cookies `_ga*` acessíveis;
+- reaceite permite uma nova visualização válida sem reproduzir eventos enfileirados antes da revogação;
+- mudança de rota válida gera `page_view`; efeitos repetidos, hash e query sem relevância não duplicam visualizações;
+- rotas não permitidas, título dinâmico de álbum, referrer com query e parâmetros que aparentam PII não entram no payload;
+- consentimento legado/inválido falha fechado; falhas de `localStorage` e sincronização entre abas não habilitam coleta indevida;
+- a política de privacidade é acessível sem Measurement ID ou consentimento;
 - a função que constrói o link `wa.me` codifica espaços e acentos corretamente e preserva o número esperado;
 - cada CTA chama `whatsapp_click` uma única vez, com `cta_location` correto;
 - eventos não contêm texto livre da mensagem, telefone ou outros dados pessoais;
 - a navegação para o WhatsApp não faz os testes unitários abrirem um serviço externo.
 
-Os testes unitários devem mockar a camada de analytics. Eles verificam o contrato do código, não substituem a validação de uma tag real.
+Os testes unitários mockam a camada de analytics. Eles verificam o contrato do código, não substituem a validação de uma tag real.
+
+Executar na pasta `sy_website`:
+
+```bash
+npm test
+npm run lint
+npx tsc --noEmit -p tsconfig.app.json
+npm run build
+```
 
 ### 6.2 Smoke tests locais
 
@@ -145,6 +186,7 @@ Antes do lançamento público:
 4. Confirmar que a pessoa precisa enviar a mensagem e que o teste não é contado como lead real.
 5. Testar consentimento aceito/recusado, se houver banner ou mecanismo de consentimento.
 6. Verificar que o domínio de teste e o ID de teste não aparecem na imagem/configuração de produção.
+7. Confirmar no navegador que não há requisições para `googletagmanager.com` nem cookies `_ga*` antes do aceite ou após a recusa/revogação.
 
 ### 6.4 Produção
 

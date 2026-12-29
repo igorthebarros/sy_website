@@ -38,3 +38,29 @@
   text-align: center;
   color: var(--bg);
 }
+
+.footer-preferences {
+  padding: 4px 8px;
+  border: 0;
+  color: var(--bg);
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.footer-privacy {
+  color: var(--bg);
+  font-size: 12px;
+  text-underline-offset: 3px;
+}
+
+.footer-preferences:hover {
+  color: var(--secondary);
+}
+
+.footer-privacy:hover {
+  color: var(--secondary);
+}
