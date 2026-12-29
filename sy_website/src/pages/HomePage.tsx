@@ -6,15 +6,16 @@ import Hero from "../components/hero/Hero";
 import type { Album } from "../models/Album";
 import { getAlbums } from "../services/AlbumService";
 
-export default function HomePage() {
+export default function HomePage({ canScrollToSection }: { canScrollToSection: boolean }) {
   const { hash, key, state } = useLocation();
   const [albums, setAlbums] = useState<Album[] | null>(null);
 
   const scrollToHash = useCallback(() => {
+    if (!canScrollToSection) return;
     const scrollTarget = (state as { scrollTarget?: string } | null)?.scrollTarget;
     if (!scrollTarget) return;
     document.getElementById(scrollTarget)?.scrollIntoView({ behavior: "smooth" });
-  }, [state]);
+  }, [canScrollToSection, state]);
 
   useEffect(() => {
     document.title = "Syella Pinheiro — Fotografia de Mulheres e Famílias";

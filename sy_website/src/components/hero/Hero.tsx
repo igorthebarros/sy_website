@@ -1,6 +1,7 @@
 import type { MouseEvent } from "react";
 import { motion } from "framer-motion";
 import landingPhoto from "../../assets/syella-landing.jpeg";
+import { trackWhatsAppClick } from "../../analytics/ga4";
 import { WHATSAPP_URL } from "../../config";
 import "./Hero.css";
 
@@ -35,7 +36,13 @@ export default function Hero() {
             <a className="hero-link-primary" href="#albums" onClick={scrollToNextSection}>
               Ver álbuns <span aria-hidden="true">↗</span>
             </a>
-            <a className="hero-link-secondary" href={WHATSAPP_URL} target="_blank" rel="noreferrer">
+            <a
+              className="hero-link-secondary"
+              href={WHATSAPP_URL}
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => trackWhatsAppClick("hero", "women_family")}
+            >
               Vamos conversar
             </a>
           </div>

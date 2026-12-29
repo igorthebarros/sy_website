@@ -1,8 +1,18 @@
 # Plano de mensuração e conversão para WhatsApp
 
-> **Data:** 2026-12-28  
-> **Status:** Proposto; depende da criação das propriedades GA4 e da definição do ambiente público de pré-produção.  
+> **Data:** 2026-12-28
+> **Status:** Integração inicial implementada na branch `feature/ga4-whatsapp-lead-tracking`; a coleta real depende dos IDs GA4 e da configuração dos ambientes.
 > **Escopo:** Medir como visitantes chegam ao site, clicam para abrir o WhatsApp e se tornam leads e clientes. Este documento não implementa as tags.
+
+## Andamento da implementação
+
+- A aplicação já tem banner de aceite/recusa; a tag do Google só é carregada depois do aceite.
+- `page_view` acompanha as rotas da SPA; `whatsapp_click` identifica o CTA do Hero, de álbum ou do rodapé.
+- URLs de evento preservam somente parâmetros UTM permitidos e descartam outros parâmetros de consulta.
+- Vite recebe `VITE_GA_MEASUREMENT_ID` e `VITE_GA_DEBUG` no build Docker. Com o ID vazio, não há tag nem banner.
+- Testes Vitest cobrem consentimento, bloqueio sem ID, eventos e localização dos CTAs.
+- **Ainda pendente:** IDs distintos de teste e produção, configuração das propriedades GA4, pré-produção pública e revisão final de privacidade antes de ativar coleta.
+- `generate_lead` ainda não é enviado automaticamente: uma abertura de WhatsApp não confirma que a pessoa enviou mensagem. Até existir integração aprovada, a confirmação fica no WhatsApp Business/planilha/CRM.
 
 ## 1. Objetivo
 
@@ -52,7 +62,7 @@ Eventos planejados:
 - `generate_lead`: somente quando houver uma conversa recebida e confirmada como lead. Não disparar no clique.
 - `booking_confirmed`: opcional numa etapa posterior, se houver uma forma consistente de confirmar agendamentos.
 
-O GA4 pode coletar cliques de saída pela medição otimizada. Se isso estiver ativado junto com `whatsapp_click`, tratar o evento automático `click` apenas como diagnóstico e usar uma única fonte para o KPI, evitando somar duas vezes o mesmo clique.
+O GA4 pode coletar cliques de saída pela medição otimizada. Se isso estiver ativado junto com `whatsapp_click`, tratar o evento automático `click` apenas como diagnóstico e usar uma única fonte para o KPI, evitando somar duas vezes o mesmo clique. Na configuração inicial, preferir o evento manual identificado por CTA como fonte oficial.
 
 ### WhatsApp Business e registro de leads
 
@@ -120,7 +130,7 @@ Adicionar testes focados junto aos testes existentes do frontend:
 - eventos não contêm texto livre da mensagem, telefone ou outros dados pessoais;
 - a navegação para o WhatsApp não faz os testes unitários abrirem um serviço externo.
 
-Os testes unitários devem mockar a camada de analytics. Eles verificam o contrato do código, não substituem a validação de uma tag real.
+Os testes unitários mockam a camada de analytics. Eles verificam o contrato do código, não substituem a validação de uma tag real.
 
 ### 6.2 Smoke tests locais
 

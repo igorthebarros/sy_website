@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useNavigate } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { trackWhatsAppClick } from "./analytics/ga4";
 import App from "./App";
 import type { Album } from "./models/Album";
 import { getAlbumPhotos, getAlbums } from "./services/AlbumService";
@@ -15,6 +16,13 @@ vi.mock("./services/InstagramService", () => ({
   getInstagramPosts: vi.fn(),
 }));
 
+vi.mock("./analytics/ga4", () => ({
+  isGa4Configured: false,
+  setAnalyticsConsent: vi.fn(),
+  trackPageView: vi.fn(),
+  trackWhatsAppClick: vi.fn(),
+}));
+
 function renderAt(path: string) {
   return render(
     <MemoryRouter initialEntries={[path]}>
@@ -23,11 +31,19 @@ function renderAt(path: string) {
   );
 }
 
+function NavigateBackButton() {
+  const navigate = useNavigate();
+  return <button onClick={() => navigate(-1)}>Back</button>;
+}
+
 describe("App", () => {
   beforeEach(() => {
     vi.mocked(getAlbums).mockResolvedValue([]);
+    vi.mocked(getAlbumPhotos).mockResolvedValue([]);
     vi.mocked(getInstagramPosts).mockResolvedValue([]);
     vi.mocked(getInstagramPosts).mockClear();
+    vi.mocked(trackWhatsAppClick).mockClear();
+    window.localStorage.clear();
     vi.mocked(Element.prototype.scrollIntoView).mockClear();
     vi.mocked(window.scrollTo).mockClear();
   });
@@ -105,6 +121,47 @@ describe("App", () => {
     await waitFor(() => expect(window.scrollTo).toHaveBeenCalledWith(0, 0));
     expect(window.location.hash).toBe("");
   });
+
+  it("does not restore a section scroll target on initial page load", async () => {
+    let resolveAlbums: (albums: Album[]) => void = () => {};
+    vi.mocked(getAlbums).mockReturnValue(new Promise((resolve) => (resolveAlbums = resolve)));
+
+    render(
+      <MemoryRouter initialEntries={[{ pathname: "/", state: { scrollTarget: "about" } }]}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await screen.findByRole("heading", { name: "O agora, para sempre." });
+    expect(scrolledIds()).toEqual([]);
+
+    await act(async () => {
+      resolveAlbums([]);
+    });
+    expect(scrolledIds()).toEqual([]);
+  });
+
+  it("restores a section target when navigating back within the app", async () => {
+    render(
+      <MemoryRouter
+        initialEntries={[
+          { pathname: "/", state: { scrollTarget: "about" } },
+          "/albums/1",
+        ]}
+        initialIndex={1}
+      >
+        <NavigateBackButton />
+        <App />
+      </MemoryRouter>,
+    );
+
+    await screen.findByRole("heading", { name: "Álbum 1" });
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+
+    await screen.findByRole("heading", { name: "O agora, para sempre." });
+    await waitFor(() => expect(scrolledIds()).toContain("about"));
+  });
+
   it("scrolls to the top when navigating to another page", async () => {
     renderAt("/");
     await screen.findByRole("heading", { name: "O agora, para sempre." });
@@ -155,6 +212,26 @@ describe("App", () => {
     const footer = document.querySelector("footer#contact") as HTMLElement;
     const names = [...footer.querySelectorAll("a")].map((a) => a.getAttribute("aria-label"));
     expect(names).toEqual(["Instagram", "WhatsApp", "E-mail"]);
+  });
+
+  it("tracks WhatsApp CTA clicks by placement", async () => {
+    renderAt("/");
+
+    await screen.findByRole("heading", { name: "O agora, para sempre." });
+    fireEvent.click(screen.getByRole("link", { name: "Vamos conversar" }));
+    fireEvent.click(screen.getByRole("link", { name: "WhatsApp" }));
+
+    expect(trackWhatsAppClick).toHaveBeenNthCalledWith(1, "hero", "women_family");
+    expect(trackWhatsAppClick).toHaveBeenNthCalledWith(2, "footer");
+  });
+
+  it("tracks the WhatsApp CTA on an album page", async () => {
+    renderAt("/albums/1");
+
+    fireEvent.click(await screen.findByRole("link", { name: /Gostou deste trabalho/ }));
+
+    expect(trackWhatsAppClick).toHaveBeenCalledOnce();
+    expect(trackWhatsAppClick).toHaveBeenCalledWith("album");
   });
 
   it("the brand link goes back to the top even from /#about", async () => {
