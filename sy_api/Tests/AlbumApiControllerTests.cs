@@ -62,6 +62,20 @@ public class AlbumApiControllerTests : IDisposable
     }
 
     [Fact]
+    public async Task GetAlbumMetadata_SetsShortPublicCacheHeader()
+    {
+        var albumsController = NewAlbumsController();
+        var photosController = NewAlbumsController();
+
+        Assert.IsType<OkObjectResult>(await albumsController.GetAlbums(CancellationToken.None));
+        Assert.IsType<OkObjectResult>(
+            await photosController.GetAlbumPhotos(_seed.Older.Id, CancellationToken.None));
+
+        Assert.Equal("public, max-age=30", albumsController.Response.Headers.CacheControl.ToString());
+        Assert.Equal("public, max-age=30", photosController.Response.Headers.CacheControl.ToString());
+    }
+
+    [Fact]
     public async Task GetAlbums_SerializesTimestampsAsUtc()
     {
         var albumsResult = Assert.IsType<OkObjectResult>(await NewAlbumsController().GetAlbums(CancellationToken.None));
