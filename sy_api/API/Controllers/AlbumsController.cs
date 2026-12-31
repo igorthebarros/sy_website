@@ -35,7 +35,10 @@ namespace API.Controllers
                         a.Name,
                         a.CreatedAt,
                         a.PhotoCount,
-                        PhotoUrls.Content(a.CoverPhotoId)))
+                        PhotoUrls.Content(a.CoverPhotoId),
+                        a.Description,
+                        a.Location,
+                        a.CoverPhotoAltText))
                     .ToList());
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -64,7 +67,15 @@ namespace API.Controllers
 
                 Response.Headers.CacheControl = MetadataCacheControl;
                 return Ok(photos
-                    .Select(p => new PhotoDto(p.Id, PhotoUrls.Content(p.Id), PhotoUrls.Thumbnail(p.Id), p.Width, p.Height, p.UploadedAt))
+                    .Select(p => new PhotoDto(
+                        p.Id,
+                        PhotoUrls.Content(p.Id),
+                        PhotoUrls.Thumbnail(p.Id),
+                        p.Width,
+                        p.Height,
+                        p.UploadedAt,
+                        p.AltText,
+                        p.Caption))
                     .ToList());
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)

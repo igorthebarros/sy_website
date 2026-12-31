@@ -16,6 +16,7 @@ services:
       Instagram__AccountId: ${INSTAGRAM_ACCOUNT_ID:-}
       Instagram__Token: ${INSTAGRAM_TOKEN:-}
       Cors__AllowedOrigins__0: ${PUBLIC_WEB_ORIGIN:-http://localhost:8080}
+      Seo__PublicBaseUrl: ${PUBLIC_WEB_ORIGIN:-http://localhost:8080}
     volumes:
       - sy-data:/app/data
     expose:

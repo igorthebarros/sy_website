@@ -56,6 +56,8 @@ Write-Host "Photo folder: $photoStoragePath"
 
 The base folder is `%LOCALAPPDATA%\SyPortfolio\photos`; an album selected with `/shoot test` is saved under its `test` subfolder. This User Secrets setting applies locally in Development and is not distributed through Git.
 
+For a public album, select it with `/shoot <album>`, then set its search-friendly description with `/description <text>` (up to 1000 characters); use `/description clear` to remove it. A caption sent with a photo is also published with that photo (up to 1024 characters). These are public fields—write accurate descriptions and don't include sensitive personal details or private locations.
+
 After changing the setting, stop the API with `Ctrl+C` and restart it from the repository root:
 
 ```powershell

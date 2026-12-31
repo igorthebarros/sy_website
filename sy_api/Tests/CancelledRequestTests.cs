@@ -59,6 +59,9 @@ public class CancelledRequestTests
         public Task<IReadOnlyList<PhotoSummary>?> GetPublicAlbumPhotosAsync(int albumId, CancellationToken ct = default) =>
             throw new OperationCanceledException(ct);
 
+        public Task<IReadOnlyList<AlbumImageSitemapEntry>> GetPublicAlbumImageSitemapAsync(CancellationToken ct = default) =>
+            throw new OperationCanceledException(ct);
+
         public Task<PhotoFile?> GetPublicPhotoFileAsync(int photoId, CancellationToken ct = default) =>
             throw new OperationCanceledException(ct);
 

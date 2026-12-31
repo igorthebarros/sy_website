@@ -5,10 +5,15 @@ import AlbumsSection from "../components/albums/AlbumsSection";
 import Hero from "../components/hero/Hero";
 import type { Album } from "../models/Album";
 import { getAlbums } from "../services/AlbumService";
+import { usePageMetadata } from "../utils/pageMetadata";
 
 export default function HomePage({ canScrollToSection }: { canScrollToSection: boolean }) {
   const { hash, key, state } = useLocation();
   const [albums, setAlbums] = useState<Album[] | null>(null);
+  usePageMetadata({
+    title: "Syella Pinheiro — Fotografia de Mulheres e Famílias",
+    description: "Fotografia de mulheres em todas as fases da vida e de famílias em Curitiba. Retratos feitos com afeto para guardar histórias e memórias.",
+  });
 
   const scrollToHash = useCallback(() => {
     if (!canScrollToSection) return;
@@ -18,8 +23,6 @@ export default function HomePage({ canScrollToSection }: { canScrollToSection: b
   }, [canScrollToSection, state]);
 
   useEffect(() => {
-    document.title = "Syella Pinheiro — Fotografia de Mulheres e Famílias";
-
     let active = true;
     getAlbums()
       .then((result) => {

@@ -7,7 +7,11 @@ export default function AlbumCard({ album }: { album: Album }) {
   return (
     <Link to={`/albums/${album.id}`} className="album-card">
       <div className="album-card-cover">
-        <img src={album.coverPhotoUrl} alt={`Capa de ${album.name}`} loading="lazy" />
+        <img
+          src={album.coverPhotoUrl}
+          alt={album.coverPhotoAltText || `Capa de ${album.name}`}
+          loading="lazy"
+        />
       </div>
       <div className="album-card-info">
         <h3>{album.name}</h3>

@@ -1,12 +1,13 @@
-import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { CONTACT_EMAIL } from "../config";
+import { usePageMetadata } from "../utils/pageMetadata";
 import "./Pages.css";
 
 export default function PrivacyPolicy() {
-  useEffect(() => {
-    document.title = "Política de privacidade e cookies | Syella Pinheiro";
-  }, []);
+  usePageMetadata({
+    title: "Política de privacidade e cookies | Syella Pinheiro",
+    description: "Informações sobre privacidade, cookies, analytics e contato no site Syella Pinheiro.",
+  });
 
   return (
     <main className="section page privacy-policy">

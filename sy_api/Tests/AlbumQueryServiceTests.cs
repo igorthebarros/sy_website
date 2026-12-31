@@ -92,6 +92,21 @@ public class AlbumQueryServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task GetPublicAlbumImageSitemap_ContainsOnlyPublicAlbumPhotos()
+    {
+        var entries = await NewService().GetPublicAlbumImageSitemapAsync();
+
+        Assert.Equal(
+            new[]
+            {
+                new AlbumImageSitemapEntry(_seed.Older.Id, _seed.Older.Name, _seed.OlderSecond.Id, null, null),
+                new AlbumImageSitemapEntry(_seed.Older.Id, _seed.Older.Name, _seed.OlderFirst.Id, null, null),
+                new AlbumImageSitemapEntry(_seed.Newer.Id, _seed.Newer.Name, _seed.NewerPhoto.Id, null, null),
+            }.OrderBy(entry => entry.PhotoId),
+            entries.OrderBy(entry => entry.PhotoId));
+    }
+
+    [Fact]
     public async Task GetPublicPhotoFile_ReturnsNullForPhotoInDefaultAlbum()
     {
         Assert.Null(await NewService().GetPublicPhotoFileAsync(_seed.DefaultPhoto.Id));

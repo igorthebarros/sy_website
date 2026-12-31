@@ -82,6 +82,65 @@ public sealed class LocalAlbumFolderImporterTests : IDisposable
     }
 
     [Fact]
+    public async Task Apply_imports_metadata_from_json_sidecar_without_requiring_photo_files_in_the_manifest()
+    {
+        var input = CreateInput();
+        File.WriteAllText(
+            Path.Combine(input, "album-metadata.json"),
+            """
+            {
+              "albums": [{
+                "name": "Album Test",
+                "description": "Ensaio de família em Curitiba.",
+                "location": "Curitiba, PR",
+                "photos": [{
+                  "fileName": "001.jpg",
+                  "altText": "Família reunida ao ar livre.",
+                  "caption": "Um encontro especial em Curitiba."
+                }]
+              }]
+            }
+            """);
+
+        var report = await CreateImporter(Path.Combine(_directory, "storage"))
+            .RunAsync(input, apply: true);
+
+        Assert.True(report.Succeeded);
+        await using var db = _database.CreateContext();
+        var album = await db.Photoshoots.Include(item => item.Photos).SingleAsync();
+        Assert.Equal("Ensaio de família em Curitiba.", album.Description);
+        Assert.Equal("Curitiba, PR", album.Location);
+        var photo = Assert.Single(album.Photos, item => item.OriginalFileName == "001.jpg");
+        Assert.Equal("Família reunida ao ar livre.", photo.AltText);
+        Assert.Equal("Um encontro especial em Curitiba.", photo.Caption);
+    }
+
+    [Fact]
+    public async Task Invalid_sidecar_photo_reference_fails_preflight_without_writing()
+    {
+        var input = CreateInput();
+        File.WriteAllText(
+            Path.Combine(input, "album-metadata.json"),
+            """
+            {
+              "albums": [{
+                "name": "Album Test",
+                "photos": [{ "fileName": "../outside.jpg", "altText": "Invalid reference" }]
+              }]
+            }
+            """);
+        var storageRoot = Path.Combine(_directory, "storage");
+        var importer = CreateImporter(storageRoot);
+
+        await Assert.ThrowsAsync<InvalidDataException>(() => importer.RunAsync(input, apply: true));
+
+        await using var db = _database.CreateContext();
+        Assert.Empty(await db.Photoshoots.ToListAsync());
+        Assert.Empty(await db.Photos.ToListAsync());
+        Assert.False(Directory.Exists(storageRoot));
+    }
+
+    [Fact]
     public async Task Invalid_image_rolls_back_album_without_leaving_storage_files()
     {
         var input = Path.Combine(_directory, "input");

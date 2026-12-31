@@ -1,5 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Infrastructure.Imaging;
 using Infrastructure.Persistence;
 using Infrastructure.Storage;
@@ -23,6 +25,7 @@ public sealed record LocalFolderImportReport(
 public sealed class LocalAlbumFolderImporter
 {
     private const long MaxSourceFileBytes = 100 * 1024 * 1024;
+    private const string MetadataFileName = "album-metadata.json";
     private static readonly HashSet<string> SupportedExtensions =
         new(StringComparer.OrdinalIgnoreCase) { ".jpg", ".jpeg", ".png", ".webp", ".gif" };
     private static readonly char[] InvalidPortableNameCharacters = "<>:\"/\\|?*".ToCharArray();
@@ -115,11 +118,6 @@ public sealed class LocalAlbumFolderImporter
             throw new InvalidDataException("The input directory cannot be a symbolic link.");
         }
 
-        if (Directory.EnumerateFiles(root, "*", SearchOption.TopDirectoryOnly).Any())
-        {
-            throw new InvalidDataException("Every photo must be inside an album subdirectory.");
-        }
-
         var directories = Directory.EnumerateDirectories(root, "*", SearchOption.TopDirectoryOnly)
             .OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase)
             .ThenBy(Path.GetFileName, StringComparer.Ordinal)
@@ -129,6 +127,7 @@ public sealed class LocalAlbumFolderImporter
             throw new InvalidDataException("The input directory contains no album subdirectories.");
         }
 
+        var metadata = await ReadMetadataAsync(root, directories, ct);
         var albums = new List<AlbumInventory>(directories.Length);
         var normalizedNames = new HashSet<string>(StringComparer.Ordinal);
 
@@ -153,6 +152,10 @@ public sealed class LocalAlbumFolderImporter
                 throw new InvalidDataException("Two source directories normalize to the same album name.");
             }
 
+            metadata.TryGetValue(normalizedName, out var albumMetadata);
+            var photoMetadata = albumMetadata?.Photos.ToDictionary(
+                photo => photo.FileName,
+                StringComparer.Ordinal);
             var filePaths = Directory.EnumerateFiles(directory, "*", SearchOption.TopDirectoryOnly)
                 .OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase)
                 .ThenBy(Path.GetFileName, StringComparer.Ordinal)
@@ -202,10 +205,24 @@ public sealed class LocalAlbumFolderImporter
                 }
 
                 var contentId = CreateContentId(normalizedName, file.Name, fileHash);
-                photos.Add(new PhotoInventory(file.FullName, file.Name, file.Length, fileHash, contentId));
+                LocalPhotoMetadata? photoSeo = null;
+                photoMetadata?.TryGetValue(file.Name, out photoSeo);
+                photos.Add(new PhotoInventory(
+                    file.FullName,
+                    file.Name,
+                    file.Length,
+                    fileHash,
+                    contentId,
+                    photoSeo?.AltText,
+                    photoSeo?.Caption));
             }
 
-            albums.Add(new AlbumInventory(albumName, normalizedName, photos));
+            albums.Add(new AlbumInventory(
+                albumName,
+                normalizedName,
+                albumMetadata?.Description,
+                albumMetadata?.Location,
+                photos));
         }
 
         if (albums.Count == 0)
@@ -214,6 +231,129 @@ public sealed class LocalAlbumFolderImporter
         }
 
         return albums;
+    }
+
+    private static async Task<Dictionary<string, LocalAlbumMetadata>> ReadMetadataAsync(
+        string root,
+        IReadOnlyCollection<string> directories,
+        CancellationToken ct)
+    {
+        var metadataPath = Path.Combine(root, MetadataFileName);
+        var rootFiles = Directory.EnumerateFiles(root, "*", SearchOption.TopDirectoryOnly).ToArray();
+        if (rootFiles.Any(path => !string.Equals(path, metadataPath, StringComparison.Ordinal)))
+        {
+            throw new InvalidDataException(
+                $"The input root may contain only album directories and '{MetadataFileName}'.");
+        }
+
+        if (!File.Exists(metadataPath))
+        {
+            return new Dictionary<string, LocalAlbumMetadata>(StringComparer.Ordinal);
+        }
+
+        if ((File.GetAttributes(metadataPath) & FileAttributes.ReparsePoint) != 0)
+        {
+            throw new InvalidDataException("The album metadata file cannot be a symbolic link.");
+        }
+
+        if (new FileInfo(metadataPath).Length > 2 * 1024 * 1024)
+        {
+            throw new InvalidDataException("The album metadata file exceeds the 2 MiB limit.");
+        }
+
+        LocalAlbumMetadataDocument document;
+        try
+        {
+            await using var stream = new FileStream(
+                metadataPath,
+                FileMode.Open,
+                FileAccess.Read,
+                FileShare.Read,
+                81920,
+                useAsync: true);
+            document = await JsonSerializer.DeserializeAsync<LocalAlbumMetadataDocument>(
+                stream,
+                new JsonSerializerOptions(JsonSerializerDefaults.Web)
+                {
+                    UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow
+                },
+                ct) ?? throw new InvalidDataException("The album metadata file is empty.");
+        }
+        catch (JsonException exception)
+        {
+            throw new InvalidDataException("The album metadata file is not valid JSON.", exception);
+        }
+
+        var directoriesByName = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var directory in directories)
+        {
+            if (!directoriesByName.TryAdd(
+                Photoshoot.NormalizeKey(Path.GetFileName(directory)),
+                directory))
+            {
+                throw new InvalidDataException("Two source directories normalize to the same album name.");
+            }
+        }
+
+        var metadataByAlbum = new Dictionary<string, LocalAlbumMetadata>(StringComparer.Ordinal);
+
+        if (document.Albums is null)
+        {
+            throw new InvalidDataException("The album metadata file must contain an albums array.");
+        }
+
+        foreach (var album in document.Albums)
+        {
+            if (album is null || string.IsNullOrWhiteSpace(album.Name) || album.Photos is null)
+            {
+                throw new InvalidDataException("The album metadata file contains an incomplete album entry.");
+            }
+
+            var normalizedName = Photoshoot.NormalizeKey(album.Name);
+            if (!directoriesByName.TryGetValue(normalizedName, out var albumDirectory))
+            {
+                throw new InvalidDataException($"Metadata references an unknown album '{album.Name}'.");
+            }
+
+            if (!metadataByAlbum.TryAdd(normalizedName, album))
+            {
+                throw new InvalidDataException("The album metadata file contains duplicate album entries.");
+            }
+
+            ValidateOptionalText(album.Description, 1000, "description");
+            ValidateOptionalText(album.Location, 100, "location");
+
+            var sourceFileNames = Directory.EnumerateFiles(albumDirectory, "*", SearchOption.TopDirectoryOnly)
+                .Select(Path.GetFileName)
+                .ToHashSet(StringComparer.Ordinal);
+            var photoFileNames = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var photo in album.Photos)
+            {
+                if (photo is null
+                    || string.IsNullOrWhiteSpace(photo.FileName)
+                    || !string.Equals(Path.GetFileName(photo.FileName), photo.FileName, StringComparison.Ordinal)
+                    || !sourceFileNames.Contains(photo.FileName)
+                    || !photoFileNames.Add(photo.FileName))
+                {
+                    throw new InvalidDataException(
+                        $"Metadata in album '{album.Name}' references an invalid or duplicate photo filename.");
+                }
+
+                ValidateOptionalText(photo.AltText, 500, "altText");
+                ValidateOptionalText(photo.Caption, 1024, "caption");
+            }
+        }
+
+        return metadataByAlbum;
+    }
+
+    private static void ValidateOptionalText(string? value, int maxLength, string fieldName)
+    {
+        if (value is not null && (string.IsNullOrWhiteSpace(value) || value.Length > maxLength))
+        {
+            throw new InvalidDataException(
+                $"Metadata field '{fieldName}' must be non-empty and no longer than {maxLength} characters.");
+        }
     }
 
     private static void ValidateAlbumName(string albumName)
@@ -299,6 +439,8 @@ public sealed class LocalAlbumFolderImporter
             var album = new Photoshoot
             {
                 Name = source.Name,
+                Description = source.Description,
+                Location = source.Location,
                 CreatedAt = importedAt
             };
             db.Photoshoots.Add(album);
@@ -350,7 +492,9 @@ public sealed class LocalAlbumFolderImporter
                     ContentType = "image/jpeg",
                     SizeBytes = processed.Display.LongLength,
                     UploadedAt = importedAt.AddTicks(index),
-                    TelegramFileUniqueId = CreateLegacyUniqueId(photoSource.ContentId)
+                    TelegramFileUniqueId = CreateLegacyUniqueId(photoSource.ContentId),
+                    AltText = photoSource.AltText,
+                    Caption = photoSource.Caption
                 });
             }
 
@@ -441,9 +585,21 @@ public sealed class LocalAlbumFolderImporter
             results.ToArray());
     }
 
-    private sealed record PhotoInventory(string FullPath, string FileName, long SizeBytes, string Sha256, string ContentId);
+    private sealed record PhotoInventory(
+        string FullPath,
+        string FileName,
+        long SizeBytes,
+        string Sha256,
+        string ContentId,
+        string? AltText,
+        string? Caption);
 
-    private sealed record AlbumInventory(string Name, string NormalizedName, IReadOnlyList<PhotoInventory> Photos);
+    private sealed record AlbumInventory(
+        string Name,
+        string NormalizedName,
+        string? Description,
+        string? Location,
+        IReadOnlyList<PhotoInventory> Photos);
 
     private sealed record AlbumPlan(AlbumInventory Album, string Status, string? Message)
     {

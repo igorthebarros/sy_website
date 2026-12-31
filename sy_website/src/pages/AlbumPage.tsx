@@ -6,6 +6,7 @@ import WhatsAppCta from "../components/whatsapp/WhatsAppCta";
 import type { Album, AlbumPhoto } from "../models/Album";
 import { getAlbumPhotos, getAlbums } from "../services/AlbumService";
 import { formatAlbumDate, formatPhotoCount } from "../utils/format";
+import { usePageMetadata } from "../utils/pageMetadata";
 import "./Pages.css";
 
 type State =
@@ -33,16 +34,26 @@ export default function AlbumPage() {
     albumId: number;
     name: string;
     createdAt: string | null;
+    description: string | null;
+    location: string | null;
+    coverPhotoUrl: string | null;
   } | null>(null);
   const currentAlbumInfo = albumInfo?.albumId === albumId ? albumInfo : null;
   const albumName = currentAlbumInfo?.name ?? (albumId === null ? "" : `Álbum ${albumId}`);
   const createdAt = currentAlbumInfo?.createdAt ?? null;
+  const description = currentAlbumInfo?.description
+    ?? `Galeria de fotografias do álbum ${albumName}, por Syella Pinheiro.`;
+  const title = currentAlbumInfo?.location
+    ? `${albumName} — Fotografia em ${currentAlbumInfo.location} | Syella Pinheiro`
+    : `${albumName} — Syella Pinheiro`;
+  const notFound = albumId === null || state.status === "not-found";
 
-  useEffect(() => {
-    if (albumId !== null) {
-      document.title = `${albumName} — Syella Pinheiro`;
-    }
-  }, [albumId, albumName]);
+  usePageMetadata({
+    title: notFound ? "Álbum não encontrado — Syella Pinheiro" : title,
+    description: notFound ? "Este álbum não está disponível." : description,
+    imageUrl: currentAlbumInfo?.coverPhotoUrl,
+    noindex: notFound,
+  });
 
   useEffect(() => {
     if (albumId === null) {
@@ -57,7 +68,14 @@ export default function AlbumPage() {
         if (!active) return;
         const album = albums.find((item) => item.id === albumId);
         if (album) {
-          setAlbumInfo({ albumId, name: album.name, createdAt: album.createdAt });
+          setAlbumInfo({
+            albumId,
+            name: album.name,
+            createdAt: album.createdAt,
+            description: album.description ?? null,
+            location: album.location ?? null,
+            coverPhotoUrl: album.coverPhotoUrl,
+          });
         }
       })
       .catch(() => {
@@ -82,14 +100,6 @@ export default function AlbumPage() {
     };
   }, [albumId]);
 
-  const notFound = albumId === null || state.status === "not-found";
-
-  useEffect(() => {
-    if (notFound) {
-      document.title = "Álbum não encontrado — Syella Pinheiro";
-    }
-  }, [notFound]);
-
   if (notFound) {
     return (
       <main className="section page">
@@ -103,6 +113,9 @@ export default function AlbumPage() {
     <main className="section page">
       <Link to="/albums" className="page-back">← Voltar aos álbuns</Link>
       <h1 className="page-title">{albumName}</h1>
+      {currentAlbumInfo?.description && (
+        <p className="album-description">{currentAlbumInfo.description}</p>
+      )}
 
       {state.status === "loading" && <p className="center">Carregando fotos…</p>}
 
@@ -115,6 +128,7 @@ export default function AlbumPage() {
           {state.photos.length > 0 && (
             <p className="page-subtitle">
               {createdAt && <>{formatAlbumDate(createdAt)} • </>}
+              {currentAlbumInfo?.location && <>{currentAlbumInfo.location} • </>}
               {formatPhotoCount(state.photos.length)}
             </p>
           )}
@@ -122,23 +136,25 @@ export default function AlbumPage() {
           <PhotoProvider>
             <div className="photo-grid">
               {state.photos.map((photo, index) => (
-                <PhotoView key={photo.id} src={photo.url}>
-                  {/* A button so the zoom also opens with the keyboard (Enter/Space). */}
-                  <button
-                    type="button"
-                    className="photo-button"
-                    aria-label={`Ampliar foto ${index + 1} de ${albumName}`}
-                  >
-                    <img
-                      src={photo.url}
-                      alt={`Foto ${index + 1} de ${albumName}`}
-                      loading="lazy"
-                      width={photo.width ?? undefined}
-                      height={photo.height ?? undefined}
-                      className={photo.width && photo.height ? undefined : "photo-legacy"}
-                    />
-                  </button>
-                </PhotoView>
+                <figure key={photo.id} className="photo-item">
+                  <PhotoView src={photo.url}>
+                    <button
+                      type="button"
+                      className="photo-button"
+                      aria-label={`Ampliar foto ${index + 1} de ${albumName}`}
+                    >
+                      <img
+                        src={photo.thumbnailUrl}
+                        alt={photo.altText || `Foto ${index + 1} do álbum ${albumName}`}
+                        loading="lazy"
+                        width={photo.width ?? undefined}
+                        height={photo.height ?? undefined}
+                        className={photo.width && photo.height ? undefined : "photo-legacy"}
+                      />
+                    </button>
+                  </PhotoView>
+                  {photo.caption && <figcaption>{photo.caption}</figcaption>}
+                </figure>
               ))}
             </div>
           </PhotoProvider>

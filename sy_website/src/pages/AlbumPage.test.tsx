@@ -23,13 +23,14 @@ function photo(id: number): AlbumPhoto {
   };
 }
 
-function album(id: number, name: string): Album {
+function album(id: number, name: string, metadata: Partial<Album> = {}): Album {
   return {
     id,
     name,
     createdAt: "2026-12-21T14:00:00Z",
     photoCount: 1,
     coverPhotoUrl: "http://api/c",
+    ...metadata,
   };
 }
 
@@ -55,11 +56,11 @@ describe("AlbumPage", () => {
 
     renderAt("/albums/12");
 
-    expect(await screen.findByRole("img", { name: "Foto 1 de Pexels" })).toHaveAttribute(
+    expect(await screen.findByRole("img", { name: "Foto 1 do álbum Pexels" })).toHaveAttribute(
       "src",
-      "http://api/api/photos/5/content",
+      "http://api/api/photos/5/thumbnail",
     );
-    expect(screen.getByRole("img", { name: "Foto 2 de Pexels" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Foto 2 do álbum Pexels" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Pexels" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "← Voltar aos álbuns" })).toHaveAttribute("href", "/albums");
     expect(
@@ -99,8 +100,8 @@ describe("AlbumPage", () => {
 
     renderAt("/albums/12");
 
-    const portrait = await screen.findByRole("img", { name: "Foto 1 de Álbum 12" });
-    const legacy = screen.getByRole("img", { name: "Foto 2 de Álbum 12" });
+    const portrait = await screen.findByRole("img", { name: "Foto 1 do álbum Álbum 12" });
+    const legacy = screen.getByRole("img", { name: "Foto 2 do álbum Álbum 12" });
     expect(portrait).toHaveAttribute("width", "1365");
     expect(portrait).toHaveAttribute("height", "2048");
     expect(portrait).not.toHaveClass("photo-legacy");
@@ -124,6 +125,10 @@ describe("AlbumPage", () => {
 
     await screen.findByText("Álbum não encontrado");
     expect(document.title).toBe("Álbum não encontrado — Syella Pinheiro");
+    expect(document.head.querySelector('meta[name="robots"]')).toHaveAttribute(
+      "content",
+      "noindex,follow",
+    );
   });
 
   it.each(["0x10", "1e3", "12abc", "-3", "0"])("treats /albums/%s as not found without calling the API", async (raw) => {
@@ -139,7 +144,7 @@ describe("AlbumPage", () => {
 
     const button = await screen.findByRole("button", { name: "Ampliar foto 1 de Álbum 12" });
     expect(button.tagName).toBe("BUTTON");
-    expect(button).toContainElement(screen.getByRole("img", { name: "Foto 1 de Álbum 12" }));
+    expect(button).toContainElement(screen.getByRole("img", { name: "Foto 1 do álbum Álbum 12" }));
   });
 
   it("shows the photos without waiting for the album list", async () => {
@@ -148,7 +153,38 @@ describe("AlbumPage", () => {
 
     renderAt("/albums/12");
 
-    expect(await screen.findByRole("img", { name: "Foto 1 de Álbum 12" })).toBeInTheDocument();
+    expect(await screen.findByRole("img", { name: "Foto 1 do álbum Álbum 12" })).toBeInTheDocument();
     expect(screen.getByText("1 foto")).toBeInTheDocument();
+  });
+
+  it("renders album and photo metadata visibly and in page metadata", async () => {
+    getAlbumPhotosMock.mockResolvedValue([
+      { ...photo(5), altText: "Retrato ao ar livre", caption: "Uma tarde de verão." },
+    ]);
+    vi.mocked(getAlbums).mockResolvedValue([
+      album(12, "Pexels", {
+        description: "Um ensaio cheio de luz natural.",
+        location: "Curitiba",
+      }),
+    ]);
+
+    renderAt("/albums/12");
+
+    expect(await screen.findByText("Um ensaio cheio de luz natural.")).toBeInTheDocument();
+    expect(await screen.findByText("Uma tarde de verão.")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Retrato ao ar livre" })).toBeInTheDocument();
+    expect(document.title).toBe("Pexels — Fotografia em Curitiba | Syella Pinheiro");
+    expect(document.head.querySelector('meta[name="description"]')).toHaveAttribute(
+      "content",
+      "Um ensaio cheio de luz natural.",
+    );
+    expect(document.head.querySelector('meta[property="og:image"]')).toHaveAttribute(
+      "content",
+      "http://api/c",
+    );
+    expect(document.head.querySelector('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      `${window.location.origin}/albums/12`,
+    );
   });
 });

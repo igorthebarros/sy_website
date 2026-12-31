@@ -16,6 +16,7 @@ public class TelegramRequestTests
             "from": { "id": 111222333 },
             "chat": { "id": 111222333 },
             "text": "/shoot wedding-2026",
+            "caption": "Ensaio de família em Curitiba.",
             "photo": [
               { "file_id": "small-file-id", "width": 90, "height": 60 },
               { "file_id": "large-file-id", "file_unique_id": "large-unique", "width": 1280, "height": 853 }
@@ -34,6 +35,7 @@ public class TelegramRequestTests
         Assert.Equal(111222333, update.Message.From?.Id);
         Assert.Equal(111222333, update.Message.Chat?.Id);
         Assert.Equal("/shoot wedding-2026", update.Message.Text);
+        Assert.Equal("Ensaio de família em Curitiba.", update.Message.Caption);
         Assert.Equal(2, update.Message.Photo?.Count);
         Assert.Equal("large-file-id", update.Message.Photo?.Last().FileId);
         Assert.Equal("doc-file-id", update.Message.Document?.FileId);

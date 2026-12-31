@@ -119,7 +119,7 @@ Relevant local `.env` values:
 | `TELEGRAM_ALLOWED_USER_ID` | Telegram sender allowed to control the bot. |
 | `TELEGRAM_WEBHOOK_SECRET_TOKEN` | Secret used to authenticate webhook requests. |
 | `INSTAGRAM_ACCOUNT_ID`, `INSTAGRAM_TOKEN` | Only for the retained Instagram backend routes; not needed to display portfolio albums. |
-| `PUBLIC_WEB_ORIGIN` | Production/deployment web origin allowed by API CORS. |
+| `PUBLIC_WEB_ORIGIN` | Public website origin used for API CORS and absolute URLs in `robots.txt` and `sitemap.xml`. |
 | `WEB_PORT` | Host port for the web container; defaults to `8080`. |
 | `VITE_GA_MEASUREMENT_ID`, `VITE_GA_DEBUG` | Frontend build-time GA4 settings. Use separate test and production IDs; leave the ID empty to disable the tag and consent banner. |
 

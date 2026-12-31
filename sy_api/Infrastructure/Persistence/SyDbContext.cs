@@ -37,6 +37,8 @@ namespace Infrastructure.Persistence
             {
                 album.Property(a => a.Name).IsRequired().HasMaxLength(200);
                 album.Property(a => a.NormalizedName).IsRequired().HasMaxLength(200);
+                album.Property(a => a.Description).HasMaxLength(1000);
+                album.Property(a => a.Location).HasMaxLength(100);
                 album.HasIndex(a => a.NormalizedName).IsUnique();
                 album.HasMany(a => a.Photos)
                     .WithOne(p => p.Photoshoot)
@@ -50,6 +52,8 @@ namespace Infrastructure.Persistence
                 photo.HasIndex(p => p.StorageKey).IsUnique();
                 photo.Property(p => p.ThumbnailKey).HasMaxLength(400);
                 photo.Property(p => p.OriginalFileName).HasMaxLength(255);
+                photo.Property(p => p.AltText).HasMaxLength(500);
+                photo.Property(p => p.Caption).HasMaxLength(1024);
                 photo.Property(p => p.ContentType).IsRequired().HasMaxLength(50);
                 photo.Property(p => p.TelegramFileUniqueId).IsRequired().HasMaxLength(100);
                 // The same Telegram file may be added to several albums, but only once per album.
