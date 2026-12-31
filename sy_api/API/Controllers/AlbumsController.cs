@@ -10,6 +10,7 @@ namespace API.Controllers
     {
         /// <summary>Non-standard "Client Closed Request" status (nginx convention), used for cancelled requests.</summary>
         internal const int ClientClosedRequest = 499;
+        private const string MetadataCacheControl = "public, max-age=30";
 
         private readonly IAlbumQueryService _albums;
         private readonly ILogger<AlbumsController> _logger;
@@ -27,6 +28,7 @@ namespace API.Controllers
             {
                 var albums = await _albums.GetPublicAlbumsAsync(ct);
 
+                Response.Headers.CacheControl = MetadataCacheControl;
                 return Ok(albums
                     .Select(a => new AlbumDto(
                         a.Id,
@@ -60,6 +62,7 @@ namespace API.Controllers
                     return NotFound();
                 }
 
+                Response.Headers.CacheControl = MetadataCacheControl;
                 return Ok(photos
                     .Select(p => new PhotoDto(p.Id, PhotoUrls.Content(p.Id), PhotoUrls.Thumbnail(p.Id), p.Width, p.Height, p.UploadedAt))
                     .ToList());

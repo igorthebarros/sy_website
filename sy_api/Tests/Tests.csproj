@@ -27,6 +27,7 @@
     <ProjectReference Include="..\API\API.csproj" />
     <ProjectReference Include="..\Infrastructure\Infrastructure.csproj" />
     <ProjectReference Include="..\Service\Service.csproj" />
+    <ProjectReference Include="..\Tools\LocalAlbumImporter\LocalAlbumImporter.csproj" />
   </ItemGroup>
 
 </Project>
