@@ -20,6 +20,10 @@ namespace Infrastructure.Persistence
         /// <summary>File name as sent in Telegram (documents only).</summary>
         public string? OriginalFileName { get; set; }
 
+        public string? AltText { get; set; }
+
+        public string? Caption { get; set; }
+
         public string ContentType { get; set; } = string.Empty;
         public long SizeBytes { get; set; }
         public DateTime UploadedAt { get; set; }

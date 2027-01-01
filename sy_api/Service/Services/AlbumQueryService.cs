@@ -3,9 +3,30 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Service.Services
 {
-    public record AlbumSummary(int Id, string Name, DateTime CreatedAt, int PhotoCount, int CoverPhotoId);
+    public record AlbumSummary(
+        int Id,
+        string Name,
+        DateTime CreatedAt,
+        int PhotoCount,
+        int CoverPhotoId,
+        string? CoverPhotoAltText,
+        string? Description,
+        string? Location);
 
-    public record PhotoSummary(int Id, DateTime UploadedAt, int? Width, int? Height);
+    public record PhotoSummary(
+        int Id,
+        DateTime UploadedAt,
+        int? Width,
+        int? Height,
+        string? AltText,
+        string? Caption);
+
+    public record AlbumImageSitemapEntry(
+        int AlbumId,
+        string AlbumName,
+        int PhotoId,
+        string? AltText,
+        string? Caption);
 
     public record PhotoFile(string StorageKey, string ContentType);
 
@@ -19,6 +40,8 @@ namespace Service.Services
 
         /// <returns><c>null</c> when the album does not exist or is not public.</returns>
         Task<IReadOnlyList<PhotoSummary>?> GetPublicAlbumPhotosAsync(int albumId, CancellationToken ct = default);
+
+        Task<IReadOnlyList<AlbumImageSitemapEntry>> GetPublicAlbumImageSitemapAsync(CancellationToken ct = default);
 
         /// <returns><c>null</c> when the photo does not exist or belongs to a non-public album.</returns>
         Task<PhotoFile?> GetPublicPhotoFileAsync(int photoId, CancellationToken ct = default);
@@ -52,7 +75,10 @@ namespace Service.Services
                     a.Name,
                     a.CreatedAt,
                     a.Photos.Count,
-                    a.Photos.OrderBy(p => p.UploadedAt).ThenBy(p => p.Id).Select(p => p.Id).First()))
+                    a.Photos.OrderBy(p => p.UploadedAt).ThenBy(p => p.Id).Select(p => p.Id).First(),
+                    a.Photos.OrderBy(p => p.UploadedAt).ThenBy(p => p.Id).Select(p => p.AltText).First(),
+                    a.Description,
+                    a.Location))
                 .ToListAsync(ct);
         }
 
@@ -67,7 +93,17 @@ namespace Service.Services
                 .Where(p => p.PhotoshootId == albumId)
                 .OrderBy(p => p.UploadedAt)
                 .ThenBy(p => p.Id)
-                .Select(p => new PhotoSummary(p.Id, p.UploadedAt, p.Width, p.Height))
+                .Select(p => new PhotoSummary(p.Id, p.UploadedAt, p.Width, p.Height, p.AltText, p.Caption))
+                .ToListAsync(ct);
+        }
+
+        public async Task<IReadOnlyList<AlbumImageSitemapEntry>> GetPublicAlbumImageSitemapAsync(
+            CancellationToken ct = default)
+        {
+            return await (
+                from album in PublicAlbums
+                join photo in _db.Photos.AsNoTracking() on album.Id equals photo.PhotoshootId
+                select new AlbumImageSitemapEntry(album.Id, album.Name, photo.Id, photo.AltText, photo.Caption))
                 .ToListAsync(ct);
         }
 

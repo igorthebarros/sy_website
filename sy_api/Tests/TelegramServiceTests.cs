@@ -74,7 +74,11 @@ public class TelegramServiceTests : IDisposable
             },
         };
 
-    private static TelegramRequest PhotoUpdate(string largestFileId, long fromId = AllowedUserId, long chatId = AllowedUserId) =>
+    private static TelegramRequest PhotoUpdate(
+        string largestFileId,
+        long fromId = AllowedUserId,
+        long chatId = AllowedUserId,
+        string? caption = null) =>
         new()
         {
             UpdateId = 2,
@@ -82,6 +86,7 @@ public class TelegramServiceTests : IDisposable
             {
                 From = new TelegramUser { Id = fromId },
                 Chat = new TelegramChat { Id = chatId },
+                Caption = caption,
                 Photo = new List<TelegramPhotoSize>
                 {
                     new() { FileId = "thumb-" + largestFileId, FileUniqueId = "u-thumb-" + largestFileId, Width = 90, Height = 60 },
@@ -90,7 +95,11 @@ public class TelegramServiceTests : IDisposable
             },
         };
 
-    private static TelegramRequest DocumentUpdate(string fileId, string fileName, string? mimeType = "image/jpeg") =>
+    private static TelegramRequest DocumentUpdate(
+        string fileId,
+        string fileName,
+        string? mimeType = "image/jpeg",
+        string? caption = null) =>
         new()
         {
             UpdateId = 3,
@@ -98,6 +107,7 @@ public class TelegramServiceTests : IDisposable
             {
                 From = new TelegramUser { Id = AllowedUserId },
                 Chat = new TelegramChat { Id = AllowedUserId },
+                Caption = caption,
                 Document = new TelegramDocument
                 {
                     FileId = fileId,
@@ -165,6 +175,24 @@ public class TelegramServiceTests : IDisposable
         var reply = Assert.Single(_client.SentMessages);
         Assert.Equal(AllowedUserId.ToString(), reply.ChatId);
         Assert.Contains("Album set to: -wedding", reply.Text);
+    }
+
+    [Fact]
+    public async Task Webhook_UpdatesAndClearsSelectedAlbumDescription()
+    {
+        await CreateService().Webhook(TextUpdate("/shoot album-a"));
+        await CreateService().Webhook(TextUpdate("/description Ensaio de família em Curitiba."));
+
+        using (var context = _db.CreateContext())
+        {
+            Assert.Equal("Ensaio de família em Curitiba.", Assert.Single(context.Photoshoots).Description);
+        }
+
+        await CreateService().Webhook(TextUpdate("/description clear"));
+
+        using var verify = _db.CreateContext();
+        Assert.Null(Assert.Single(verify.Photoshoots).Description);
+        Assert.Contains(_client.SentMessages, message => message.Text == "✅ Album description updated.");
     }
 
     [Fact]
@@ -262,6 +290,34 @@ public class TelegramServiceTests : IDisposable
         Assert.Null(row.OriginalFileName);
         Assert.True(row.SizeBytes > 0);
         Assert.Equal("u-photo-a", row.TelegramFileUniqueId);
+    }
+
+    [Fact]
+    public async Task Webhook_PublishesPhotoAndDocumentCaptionsAsMetadata()
+    {
+        await CreateService().Webhook(TextUpdate("/shoot captions"));
+        await CreateService().Webhook(PhotoUpdate("photo-caption", caption: "Retrato em luz natural."));
+        await CreateService().Webhook(DocumentUpdate(
+            "document-caption",
+            "portrait.jpg",
+            caption: "Ensaio de gestação em estúdio."));
+
+        var photos = PhotoRows();
+        Assert.Contains(photos, photo => photo.Caption == "Retrato em luz natural.");
+        Assert.Contains(photos, photo => photo.Caption == "Ensaio de gestação em estúdio.");
+    }
+
+    [Fact]
+    public async Task Webhook_DoesNotPublishOversizedCaptionButStillSavesThePhoto()
+    {
+        await CreateService().Webhook(TextUpdate("/shoot captions"));
+        await CreateService().Webhook(PhotoUpdate("long-caption", caption: new string('x', 1025)));
+
+        Assert.Single(FilesIn("captions"));
+        Assert.Null(Assert.Single(PhotoRows()).Caption);
+        Assert.Contains(
+            _client.SentMessages,
+            message => message.Text.Contains("caption exceeds 1024 characters"));
     }
 
     [Fact]

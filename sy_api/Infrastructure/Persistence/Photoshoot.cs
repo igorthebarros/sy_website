@@ -28,6 +28,10 @@ namespace Infrastructure.Persistence
         /// </summary>
         public string NormalizedName { get; set; } = string.Empty;
 
+        public string? Description { get; set; }
+
+        public string? Location { get; set; }
+
         public DateTime CreatedAt { get; set; }
         public List<Photo> Photos { get; set; } = new();
 

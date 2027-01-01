@@ -26,6 +26,9 @@ namespace Service.Domain.Entities
         [JsonPropertyName("text")]
         public string? Text { get; set; }
 
+        [JsonPropertyName("caption")]
+        public string? Caption { get; set; }
+
         [JsonPropertyName("photo")]
         public IList<TelegramPhotoSize>? Photo { get; set; }
 

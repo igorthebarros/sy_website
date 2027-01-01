@@ -19,6 +19,13 @@
   color: var(--muted);
 }
 
+.album-description {
+  max-width: 720px;
+  margin: 0 auto 24px;
+  color: var(--muted);
+  line-height: 1.7;
+}
+
 .page-back {
   display: inline-block;
   margin-bottom: 24px;
@@ -76,15 +83,28 @@
   column-gap: 16px;
 }
 
+.photo-item {
+  margin: 0 0 16px;
+  break-inside: avoid;
+}
+
 .photo-button {
   display: block;
   width: 100%;
-  margin: 0 0 16px;
+  margin: 0;
   padding: 0;
   border: 0;
   background: none;
   break-inside: avoid;
   border-radius: 2px;
+}
+
+.photo-item figcaption {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.5;
+  text-align: left;
 }
 
 .photo-button:focus-visible {

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import AlbumGrid from "../components/albums/AlbumGrid";
 import type { Album } from "../models/Album";
 import { getAlbums } from "../services/AlbumService";
+import { usePageMetadata } from "../utils/pageMetadata";
 import "./Pages.css";
 
 type State =
@@ -11,9 +12,12 @@ type State =
 
 export default function AlbumsPage() {
   const [state, setState] = useState<State>({ status: "loading" });
+  usePageMetadata({
+    title: "Álbuns de fotografia | Syella Pinheiro",
+    description: "Conheça os ensaios fotográficos de mulheres e famílias realizados por Syella Pinheiro.",
+  });
 
   useEffect(() => {
-    document.title = "Álbuns — Syella Pinheiro";
     let active = true;
 
     getAlbums()

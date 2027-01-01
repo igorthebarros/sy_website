@@ -7,6 +7,9 @@ export type Album = {
   photoCount: number;
   /** Absolute URL of the cover display image. */
   coverPhotoUrl: string;
+  description?: string | null;
+  location?: string | null;
+  coverPhotoAltText?: string | null;
 };
 
 export type AlbumPhoto = {
@@ -20,4 +23,6 @@ export type AlbumPhoto = {
   height: number | null;
   /** ISO timestamp in UTC. */
   uploadedAt: string;
+  altText?: string | null;
+  caption?: string | null;
 };

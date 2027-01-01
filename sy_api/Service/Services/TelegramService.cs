@@ -24,9 +24,11 @@ namespace Service.Services
         private const string UnsupportedDocumentReply = "⚠️ Only JPG, PNG or WEBP images are accepted.";
         private const string ShootFailedReply = "⚠️ Failed to set the album. Please try again.";
         private const string FileTooLargeReply = "⚠️ File too large for the bot (max 20 MB). Please export a smaller version.";
+        private const int MaxAlbumDescriptionLength = 1000;
 
         /// <summary>Telegram bots cannot download files larger than this with getFile.</summary>
         private const long MaxBotDownloadBytes = 20L * 1024 * 1024;
+        private const int MaxPhotoCaptionLength = 1024;
 
         private static readonly IReadOnlyDictionary<string, string> AcceptedImageTypes =
             new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -132,6 +134,21 @@ namespace Service.Services
                 }
             }
 
+            if (TryGetCommandArgument(message.Text, "/description", out var description))
+            {
+                await UpdateAlbumDescriptionAsync(chatId, description);
+            }
+
+            var caption = string.IsNullOrWhiteSpace(message.Caption) ? null : message.Caption.Trim();
+            if (caption?.Length > MaxPhotoCaptionLength)
+            {
+                await TrySendReply(
+                    chatId,
+                    $"⚠️ Photo caption exceeds {MaxPhotoCaptionLength} characters and will not be published.",
+                    fileId: null);
+                caption = null;
+            }
+
             // Handle uploaded files
             var document = message.Document;
             if (!string.IsNullOrWhiteSpace(document?.FileId))
@@ -159,7 +176,8 @@ namespace Service.Services
                         chatId,
                         document.FileId,
                         document.FileUniqueId,
-                        Path.GetFileName(document.FileName));
+                        Path.GetFileName(document.FileName),
+                        caption);
 
                     await TrySendReply(chatId, savedDocument ? DocumentSavedReply : DocumentFailedReply, document.FileId);
                 }
@@ -174,7 +192,8 @@ namespace Service.Services
                     chatId,
                     photo.FileId,
                     photo.FileUniqueId,
-                    originalFileName: null);
+                    originalFileName: null,
+                    caption);
 
                 await TrySendReply(chatId, savedPhoto ? PhotoSavedReply : PhotoFailedReply, photo.FileId);
             }
@@ -186,7 +205,11 @@ namespace Service.Services
         /// Returns true when the photo is stored (or was already stored by an earlier delivery).
         /// </summary>
         private async Task<bool> SaveUploadAsync(
-            string chatId, string fileId, string fileUniqueId, string? originalFileName)
+            string chatId,
+            string fileId,
+            string fileUniqueId,
+            string? originalFileName,
+            string? caption)
         {
             var uniqueId = string.IsNullOrWhiteSpace(fileUniqueId) ? fileId : fileUniqueId;
 
@@ -249,6 +272,7 @@ namespace Service.Services
                 Width = processed.Width,
                 Height = processed.Height,
                 OriginalFileName = string.IsNullOrWhiteSpace(originalFileName) ? null : originalFileName,
+                Caption = caption,
                 ContentType = "image/jpeg",
                 SizeBytes = processed.Display.LongLength,
                 UploadedAt = DateTime.UtcNow,
@@ -290,6 +314,67 @@ namespace Service.Services
 
             _logger.LogInformation(
                 "Saved Telegram file {FileId} as photo {PhotoId} in album {AlbumId}", fileId, photo.Id, album.Id);
+            return true;
+        }
+
+        private async Task UpdateAlbumDescriptionAsync(string chatId, string value)
+        {
+            var description = string.Equals(value, "clear", StringComparison.OrdinalIgnoreCase)
+                ? null
+                : value;
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                await TrySendReply(chatId, "Usage: /description <text> (or /description clear)", fileId: null);
+                return;
+            }
+
+            if (description?.Length > MaxAlbumDescriptionLength)
+            {
+                await TrySendReply(
+                    chatId,
+                    $"⚠️ Album description must be {MaxAlbumDescriptionLength} characters or fewer.",
+                    fileId: null);
+                return;
+            }
+
+            try
+            {
+                var selectedAlbum = await _db.ChatAlbums
+                    .Include(chatAlbum => chatAlbum.Photoshoot)
+                    .SingleOrDefaultAsync(chatAlbum => chatAlbum.ChatId == chatId);
+                if (selectedAlbum is null || selectedAlbum.Photoshoot.Name == AlbumNames.Default)
+                {
+                    await TrySendReply(chatId, "Select an album with /shoot before setting its description.", fileId: null);
+                    return;
+                }
+
+                selectedAlbum.Photoshoot.Description = description;
+                await _db.SaveChangesAsync();
+                await TrySendReply(chatId, "✅ Album description updated.", fileId: null);
+            }
+            catch (Exception exception)
+            {
+                _logger.LogError(exception, "Failed to update album description for chat {ChatId}", chatId);
+                await TrySendReply(chatId, "⚠️ Failed to update the album description.", fileId: null);
+            }
+        }
+
+        private static bool TryGetCommandArgument(string? text, string command, out string argument)
+        {
+            argument = string.Empty;
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return false;
+            }
+
+            var parts = text.Trim().Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+            var commandName = parts[0].Split('@', 2)[0];
+            if (!commandName.Equals(command, StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            argument = parts.Length == 2 ? parts[1].Trim() : string.Empty;
             return true;
         }
 
